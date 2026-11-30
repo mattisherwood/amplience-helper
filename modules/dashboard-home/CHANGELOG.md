@@ -1,5 +1,13 @@
 # Dashboard Home Changelog
 
+## 2026-11-30 (extension v2.8.0)
+
+### Added
+
+- Panels above the Content overview's content report, for parity with the classic dashboard (`dashboard-home.panels.js`): Assigned content (defaults to you; inline Repository, Assignee and Status filters), Recently edited (the hub's latest edits and who made them), Scheduling (upcoming, current and past editions, opening in the classic app) and Updates from Amplience (the public announcements feed).
+- `host.currentUserId()`: the signed-in user's id from the auth service's `/permissions`.
+- Status icons left of each row's title: publish status on content items (published latest, published earlier version, not published) and the edition's status in Scheduling, where the time reads "Starts: / Ends: / Ended:" from the edition's own dates over its date range.
+
 ## 2026-11-19 (extension v2.7.2)
 
 ### Changed

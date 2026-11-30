@@ -97,7 +97,8 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__frame {
 }
 
 /* Loading / empty / error text in the page area */
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__message {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__message {
   margin: 0;
   padding: var(--mantine-spacing-xl);
   color: var(--mantine-color-dimmed);
@@ -105,7 +106,8 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__message
 }
 
 /* Content overview (built-in report) */
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__scroll {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__scroll {
   height: 100%;
   overflow: auto;
   box-sizing: border-box;
@@ -113,13 +115,15 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__scroll 
   background: var(--mantine-color-gray-0);
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__report {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__report {
   background: var(--mantine-color-white);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-lg);
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__report-title {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__report-title {
   margin: 0;
   padding: var(--mantine-spacing-md) var(--mantine-spacing-lg);
   border-bottom: 1px solid var(--mantine-color-default-border);
@@ -127,7 +131,8 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__report-
   font-weight: var(--amplience-font-weight-regular, 400);
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__report-summary {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__report-summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -138,12 +143,15 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__report-
   font-size: var(--amplience-font-size-body-2);
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__report-summary strong {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__report-summary
+  strong {
   color: var(--mantine-color-text);
   font-size: var(--amplience-font-size-body-1, 1rem);
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__charts {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__charts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
 }
@@ -160,24 +168,32 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__ring {
   margin: 0 auto;
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__ring svg {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__ring
+  svg {
   display: block;
   width: 100%;
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__chart path {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__chart
+  path {
   stroke: #fff;
   stroke-width: 1.5;
   transition: opacity 0.1s;
 }
 
 /* Hovering a slice fades the others, so it stands out. */
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__chart svg.has-active path:not(.is-active) {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__chart
+  svg.has-active
+  path:not(.is-active) {
   opacity: 0.45;
 }
 
 /* Title in the middle of the ring. */
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__chart-title {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__chart-title {
   position: absolute;
   inset: 0;
   display: flex;
@@ -203,31 +219,40 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__tip {
 }
 
 /* Repository filter: "Repository [ All v ]", top-right of the report body. */
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__filter {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__filter {
   display: inline-flex;
   align-items: center;
   gap: var(--mantine-spacing-xs);
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__filter-select {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__filter-select {
   max-width: 260px;
   padding: 4px 28px 4px var(--mantine-spacing-sm);
   border: 0;
   border-radius: var(--mantine-radius-xl, 999px);
-  background: var(--mantine-color-gray-1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23495057' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 10px center;
+  background: var(--mantine-color-gray-1)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%23495057' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 10px center;
   color: var(--mantine-color-text);
   font: inherit;
   cursor: pointer;
   appearance: none;
+  /* As wide as the chosen value, not the longest option (Chrome 123+; other
+     browsers keep the default width). */
+  field-sizing: content;
 }
 
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__charts.is-loading {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__charts.is-loading {
   opacity: 0.5;
   pointer-events: none;
 }
 
 /* Page title above the content report card */
-html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__heading {
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__heading {
   margin: 0 0 var(--mantine-spacing-md);
   font-size: var(--amplience-font-size-h3, 1.5rem);
   font-weight: var(--amplience-font-weight-semibold);
@@ -238,11 +263,13 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__heading
    look as the app's own highlight (a `focus` span) on the icon bar's active
    item. A pseudo-element rather than an injected span, so the app's re-renders
    of the logo can't remove it. The logo's svg is lifted above the tile. */
-html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-active] [data-testid="icon-bar:logo"] {
+html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-active]
+  [data-testid="icon-bar:logo"] {
   position: relative;
 }
 
-html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-active] [data-testid="icon-bar:logo"]::before {
+html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-active]
+  [data-testid="icon-bar:logo"]::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -251,7 +278,374 @@ html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-acti
   z-index: 0;
 }
 
-html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-active] [data-testid="icon-bar:logo"] > svg {
+html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-active]
+  [data-testid="icon-bar:logo"]
+  > svg {
   position: relative;
   z-index: 1;
+}
+
+/* ---- Panels above the content report (dashboard-home.panels.js) ---------- */
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: var(--mantine-spacing-md);
+  margin-bottom: var(--mantine-spacing-md);
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--mantine-color-white);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-m2) var(--mantine-spacing-md)
+    var(--mantine-spacing-xs);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-title {
+  margin: 0;
+  font-size: var(--amplience-font-size-h5, 1.125rem);
+  font-weight: var(--amplience-font-weight-regular, 400);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-body {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md)
+    var(--mantine-spacing-sm);
+}
+
+/* Tabs inside a panel (Scheduling) */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-tabs {
+  display: flex;
+  gap: 4px;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-tab {
+  padding: 4px var(--mantine-spacing-sm);
+  border: 0;
+  border-radius: var(--mantine-radius-xl, 999px);
+  background: transparent;
+  color: var(--mantine-color-dimmed);
+  font: inherit;
+  font-size: var(--amplience-font-size-body-2);
+  cursor: pointer;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-tab[aria-selected="true"] {
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-text);
+  font-weight: var(--amplience-font-weight-semibold);
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__badge {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #f2bd57;
+  color: #1f2a37;
+  font-size: 0.75em;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Filter row (Assigned content); reuses the report's pill dropdowns */
+/* The filter row spans the card, with a line under it like the header's, so
+   it reads as separate from the list. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  margin: 0 calc(-1 * var(--mantine-spacing-lg)) var(--mantine-spacing-xs);
+  padding: 0 var(--mantine-spacing-lg) var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--amplience-font-size-body-2);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__filters
+  .amplience-dashboard-home__filter-select {
+  max-width: 180px;
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__count {
+  margin-right: var(--mantine-spacing-xs);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__count
+  strong {
+  color: var(--mantine-color-text);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__list.is-loading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Rows */
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-xs) 0;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row:last-child {
+  border-bottom: 0;
+}
+
+/* Whole-row click area (see clickableRow in panels.js): a pointer and a
+   subtle background behind the row, reaching a little past its text. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row.is-clickable {
+  position: relative;
+  isolation: isolate;
+  cursor: pointer;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row.is-clickable::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(-1 * var(--mantine-spacing-xs));
+  z-index: -1;
+  transition: background-color 0.1s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row.is-clickable:hover::before {
+  background-color: var(
+    --mantine-color-default-hover,
+    var(--mantine-color-gray-0)
+  );
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row.is-clickable:hover
+  .amplience-dashboard-home__row-title {
+  color: var(--mantine-color-anchor, #0a7aff);
+  text-decoration: none;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Publish status icon, left of a row's title */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__status-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: calc(var(--mantine-spacing-sm) - var(--mantine-spacing-md));
+}
+
+/* Edition times: "Ends: in 15 hours" over the date range */
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1.35;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__when
+  strong {
+  color: var(--mantine-color-text);
+  font-weight: var(--amplience-font-weight-semibold);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-title {
+  overflow: hidden;
+  color: var(--mantine-color-text);
+  font-weight: var(--amplience-font-weight-semibold);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-title:hover,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-title:focus-visible {
+  color: var(--mantine-color-anchor, #0a7aff);
+  text-decoration: underline;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-subtitle {
+  overflow: hidden;
+  color: var(--mantine-color-dimmed);
+  font-size: var(--amplience-font-size-body-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--amplience-font-size-body-2);
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__pill {
+  max-width: 160px;
+  overflow: hidden;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--mantine-color-gray-1);
+  color: var(--mantine-color-text);
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__more {
+  margin-top: var(--mantine-spacing-xs);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mantine-color-anchor, #0a7aff);
+  font: inherit;
+  font-size: var(--amplience-font-size-body-2);
+  cursor: pointer;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__more:hover {
+  text-decoration: underline;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel
+  .amplience-dashboard-home__message {
+  padding: var(--mantine-spacing-md) 0;
+}
+
+/* Updates from Amplience */
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__post {
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Each post is one link (when it has one), with the same hover as the rows:
+   pointer and a subtle background reaching a little past the text. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post-body {
+  display: block;
+  margin: 0 calc(-1 * var(--mantine-spacing-xs));
+  padding: var(--mantine-spacing-xs);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.1s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  a.amplience-dashboard-home__post-body:hover {
+  background-color: var(
+    --mantine-color-default-hover,
+    var(--mantine-color-gray-0)
+  );
+  cursor: pointer;
+
+  .amplience-dashboard-home__post-title {
+    color: var(--mantine-color-anchor, #0a7aff);
+  }
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post:last-child {
+  border-bottom: 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post-title {
+  margin: 0;
+  font-size: var(--amplience-font-size-body-1, 1rem);
+  font-weight: var(--amplience-font-weight-semibold);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post-type {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--mantine-radius-sm);
+  background: #5bc09a;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: var(--amplience-font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post-type[data-type="news"] {
+  background: #89a2d4;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post-text {
+  margin: 4px 0;
+  font-size: var(--amplience-font-size-body-2);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__post-link {
+  color: var(--mantine-color-anchor, #0a7aff);
+  font-size: var(--amplience-font-size-body-2);
+  text-decoration: none;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  a.amplience-dashboard-home__post-body:hover
+  .amplience-dashboard-home__post-link {
+  text-decoration: underline;
 }

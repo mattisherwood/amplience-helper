@@ -10,6 +10,10 @@
 //
 // Exposed as globalThis.AmplienceDashboardHomeOverview.render(container, hub).
 // The only filter is the repository (default: all).
+//
+// Above the report, dashboard-home.panels.js adds the classic dashboard's other
+// panels (assigned content, recent edits, scheduling, Amplience updates),
+// sharing the names looked up here.
 
 ;(function () {
   "use strict"
@@ -109,7 +113,8 @@
       const a = user.attributes || {}
       userNames[user.id] = [a["first-name"], a["last-name"]].filter(Boolean).join(" ") || a.email || user.id
     })
-    return { typeNames, stateNames, userNames, repositories }
+    // states (with their colours) are also used by the panels above the report
+    return { typeNames, stateNames, userNames, repositories, states }
   }
 
   // The counts for the whole hub, or for one repository when repositoryId is set.
@@ -307,7 +312,9 @@
     summary.append(itemCount, repositoryFilter(lookups.repositories, choose))
     card.append(summary, grid)
     show(first)
-    container.replaceChildren(el("h1", "amplience-dashboard-home__heading", "Content Operations Dashboard"), card)
+    const panels = el("div", "amplience-dashboard-home__panels")
+    container.replaceChildren(el("h1", "amplience-dashboard-home__heading", "Content Operations Dashboard"), panels, card)
+    globalThis.AmplienceDashboardHomePanels.render(panels, hub, lookups)
   }
 
   globalThis.AmplienceDashboardHomeOverview = { render: render }
