@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.8.0 - 2026-11-30
+
+### Summary
+
+The Dashboard Home's Content overview now has the classic dashboard's other panels.
+
+### Module Highlights
+
+- Dashboard Home: Above the content report you'll now find your assigned content, the hub's recent edits, upcoming, current and past editions, and the latest updates from Amplience. Filters apply as soon as you pick them, lists grow with "Show more", and content items open straight in the new UI.
+
+---
+
 ## v2.7.2 - 2026-11-19
 
 ### Summary

@@ -421,8 +421,30 @@
     return (result.data && result.data.data) || []
   }
 
+  // The signed-in user's id, as the classic app gets it (auth service
+  // /permissions, meta.principal["user-id"]). Resolves to null if unavailable.
+  let currentUser = null
+
+  function currentUserId() {
+    if (!currentUser) {
+      currentUser = callApi("GET", "/permissions", undefined, AUTH_ORIGIN).then(
+        function (result) {
+          const principal = result.data && result.data.meta && result.data.meta.principal
+          return (principal && principal["user-id"]) || null
+        },
+        function () {
+          currentUser = null // try again next time
+          return null
+        },
+      )
+    }
+
+    return currentUser
+  }
+
   globalThis.AmplienceDashboardHomeHost = {
     api: callApi,
+    currentUserId: currentUserId,
     listAll: listAll,
     listUsers: listUsers,
     listDashboards: listDashboards,
