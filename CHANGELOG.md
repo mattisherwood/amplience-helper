@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.11.1 - 2026-12-02
+
+### Summary
+
+Fix for the preview locale sync on hubs with customised locale labels.
+
+### Module Highlights
+
+- Functional Patches: The preview locale sync now also works on hubs that show locales differently, e.g. with a flag instead of the locale code.
+
+---
+
 ## v2.11.0 - 2026-12-02
 
 ### Summary
