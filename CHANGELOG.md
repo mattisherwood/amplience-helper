@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.10.0 - 2026-12-02
+
+### Summary
+
+The new UI's content item editor now shows the item's status, and lets you change it.
+
+### Module Highlights
+
+- Status Manager: In the new UI's content item editor, a status pill now sits next to the assignee, like in the classic editor. Click it to change the status; archived statuses aren't listed. You can keep editing and save as normal afterwards.
+
+---
+
 ## v2.9.0 - 2026-12-02
 
 ### Summary
