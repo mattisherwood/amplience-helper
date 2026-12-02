@@ -8,6 +8,10 @@
   // locale it was showing. This patch sets the preview's locale to match the
   // item's, in both the classic UI and the new UI.
   //
+  // Locales are matched by their labels as shown on screen, not by parsing a
+  // locale code out of them, because hubs can customise how locales are
+  // shown (e.g. a flag instead of "fr-FR").
+  //
   // It runs when the item (or its locale) changes, and when the preview's
   // locale picker appears (e.g. the preview panel is opened). Otherwise it
   // leaves the preview alone, so you can still pick another locale by hand.
@@ -20,8 +24,6 @@
     previewLocaleSyncEnabled: true,
   }
 
-  // e.g. "en-US". Anything else (an empty or unexpected label) is ignored.
-  const LOCALE_PATTERN = /^[a-z]{2,3}(?:-[A-Za-z0-9]+)*$/
   const CHECK_DELAY_MS = 250
   // After a switch, Amplience can still change the preview's locale itself
   // for a moment (the classic UI sometimes re-applies the previous one), so
@@ -36,10 +38,23 @@
   let lastPreviewControl = null
   let settleUntil = 0
 
-  // "es-ES (Spanish, Castilian Spain)" -> "es-ES"
-  function toLocale(text) {
-    const word = (text || "").trim().split(/\s+/)[0]
-    return LOCALE_PATTERN.test(word) ? word : null
+  // Labels compare equal regardless of spacing.
+  function toLabel(text) {
+    return (text || "").replace(/\s+/g, " ").trim()
+  }
+
+  // Whether a preview locale label (e.g. "🇫🇷 (French France)") is the item's
+  // locale. The new UI's item badge can show just the first part of the label
+  // (e.g. "🇫🇷" or "en-US"), so a label that starts with it also counts.
+  function isItemLocale(label, itemLabel) {
+    return label === itemLabel || label.startsWith(`${itemLabel} `)
+  }
+
+  // The classic UI wraps each label in <am-truncate>, alongside icon
+  // ligatures like "done" and "arrow_drop_down", so read just that part.
+  function classicLabel(element) {
+    const truncate = element && element.querySelector("am-truncate")
+    return truncate ? toLabel(truncate.textContent) : ""
   }
 
   function getListbox(input) {
@@ -48,38 +63,43 @@
   }
 
   const classicUi = {
-    // The locale switcher next to the item name in the editor header. Only
-    // there for items with an item-level locale; without it nothing happens.
-    // While the editor swaps items there can briefly be two, so wait for one.
-    getItemLocale() {
-      const switchers = document.querySelectorAll(
-        'am-locale[am-id="locale-switcher"]',
+    // The ticked option in the item's locale switcher (next to the item name
+    // in the editor header). Its menu is always in the DOM, and the button
+    // itself may only show a short form (e.g. just a flag). Only there for
+    // items with an item-level locale; without it nothing happens. While the
+    // editor swaps items there can briefly be two, so wait for one.
+    getItemLabel() {
+      const selected = document.querySelectorAll(
+        "md-menu-item.am-locale-switcher__menu-option--is-selected",
       )
-      return switchers.length === 1 ? toLocale(switchers[0].textContent) : null
+      return selected.length === 1 ? classicLabel(selected[0]) : ""
     },
 
-    // The preview toolbar's locale button, e.g. "en-US (English United States)".
+    // The preview toolbar's locale button.
     getPreviewControl() {
       return document.querySelector(
         'button[aria-label="Change visualization locale"]',
       )
     },
 
-    getPreviewLocale(control) {
-      return toLocale(control.textContent)
+    getPreviewLabel(control) {
+      return classicLabel(control)
     },
 
     // The menu's options are always in the DOM (inside its md-menu, or the
-    // menu container it moves to once opened), each labelled with its locale
-    // code. Clicking one runs Amplience's own change handler, without the
-    // menu having to open. If the visualisation doesn't offer the locale
-    // there's no option, so nothing happens.
-    setPreviewLocale(control, locale) {
+    // menu container it moves to once opened). Clicking one runs Amplience's
+    // own change handler, without the menu having to open. If the
+    // visualisation doesn't offer the locale there's no option, so nothing
+    // happens.
+    setPreviewLocale(control, label) {
       const menu =
         document.getElementById(control.getAttribute("aria-owns")) ||
         control.closest("md-menu")
       const option =
-        menu && menu.querySelector(`md-menu-item button[aria-label="${locale}"]`)
+        menu &&
+        Array.from(menu.querySelectorAll("md-menu-item button")).find(
+          (button) => isItemLocale(classicLabel(button), label),
+        )
 
       if (!option) {
         return false
@@ -91,16 +111,16 @@
   }
 
   const newUi = {
-    // The locale badge in the content editor header, e.g.
-    // "es-ES (Spanish, Castilian Spain)". Only there for items with an
-    // item-level locale; without it nothing happens.
+    // The locale badge in the content editor header. Shows the item's locale
+    // label, or just its first part (e.g. a flag). Only there for items with
+    // an item-level locale; without it nothing happens.
     getItemSwitcher() {
       return document.querySelector('button[aria-label="Switch locale"]')
     },
 
-    getItemLocale() {
+    getItemLabel() {
       const switcher = newUi.getItemSwitcher()
-      return switcher ? toLocale(switcher.textContent) : null
+      return switcher ? toLabel(switcher.textContent) : ""
     },
 
     // The preview panel's locale picker (a read-only Mantine Select), looked
@@ -111,15 +131,15 @@
       return scope.querySelector('input[aria-label="Select locale"]')
     },
 
-    getPreviewLocale(control) {
-      return toLocale(control.value)
+    getPreviewLabel(control) {
+      return toLabel(control.value)
     },
 
     // Opens the picker and clicks the matching option, so Amplience's own
     // change handling runs. The list renders straight away (before the next
     // paint) and closes on selection. If the visualisation doesn't offer the
     // locale, the list is closed again untouched.
-    async setPreviewLocale(control, locale) {
+    async setPreviewLocale(control, label) {
       // Already open means someone's using it, so leave it be.
       if (getListbox(control)) {
         return false
@@ -137,9 +157,9 @@
         return false
       }
 
-      const option = listbox.querySelector(
-        `[role="option"][value="${locale}"]`,
-      )
+      const option = Array.from(
+        listbox.querySelectorAll('[role="option"]'),
+      ).find((element) => isItemLocale(toLabel(element.textContent), label))
 
       if (!option) {
         control.click()
@@ -166,8 +186,8 @@
       return
     }
 
-    const itemLocale = ui.getItemLocale()
-    const control = itemLocale && ui.getPreviewControl()
+    const itemLabel = ui.getItemLabel()
+    const control = itemLabel && ui.getPreviewControl()
 
     // No item-level locale, or the preview isn't open: check again when the
     // page changes.
@@ -176,7 +196,7 @@
     }
 
     // Switching locale opens a different item, so the URL changes too.
-    const itemKey = `${location.pathname}${location.hash}|${itemLocale}`
+    const itemKey = `${location.pathname}${location.hash}|${itemLabel}`
 
     if (itemKey !== lastItemKey || control !== lastPreviewControl) {
       lastItemKey = itemKey
@@ -187,15 +207,15 @@
       return
     }
 
-    const previewLocale = ui.getPreviewLocale(control)
-    if (!previewLocale || previewLocale === itemLocale) {
+    const previewLabel = ui.getPreviewLabel(control)
+    if (!previewLabel || isItemLocale(previewLabel, itemLabel)) {
       return
     }
 
     syncing = true
     try {
       // Not offered by this visualisation: stop trying for this item.
-      if (!(await ui.setPreviewLocale(control, itemLocale))) {
+      if (!(await ui.setPreviewLocale(control, itemLabel))) {
         settleUntil = 0
       }
     } finally {
