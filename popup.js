@@ -11,6 +11,7 @@
     enhancedNamingEnabled: true,
     skipSplashScreenEnabled: false,
     dashboardHomeEnabled: true,
+    statusManagerEnabled: true,
     themingEnabled: true,
     themingHubs: {},
   }
@@ -35,6 +36,7 @@
     "skipSplashScreenEnabled",
   )
   const dashboardHomeCheckbox = document.getElementById("dashboardHomeEnabled")
+  const statusManagerCheckbox = document.getElementById("statusManagerEnabled")
   const themingCheckbox = document.getElementById("themingEnabled")
   const themeControls = document.getElementById("themeControls")
   const themeRowsContainer = document.getElementById("themeRows")
@@ -143,6 +145,7 @@
       enhancedNamingCheckbox.checked = settings.enhancedNamingEnabled
       skipSplashScreenCheckbox.checked = settings.skipSplashScreenEnabled
       dashboardHomeCheckbox.checked = settings.dashboardHomeEnabled
+      statusManagerCheckbox.checked = settings.statusManagerEnabled
       themingCheckbox.checked = settings.themingEnabled
       themeControls.hidden = !settings.themingEnabled
       hubs = settings.themingHubs || {}
@@ -161,6 +164,7 @@
       enhancedNamingEnabled: enhancedNamingCheckbox.checked,
       skipSplashScreenEnabled: skipSplashScreenCheckbox.checked,
       dashboardHomeEnabled: dashboardHomeCheckbox.checked,
+      statusManagerEnabled: statusManagerCheckbox.checked,
       themingEnabled: themingCheckbox.checked,
     })
   }
@@ -218,6 +222,12 @@
       )
     }
 
+    if (changes.statusManagerEnabled) {
+      statusManagerCheckbox.checked = Boolean(
+        changes.statusManagerEnabled.newValue,
+      )
+    }
+
     if (changes.themingEnabled) {
       themingCheckbox.checked = Boolean(changes.themingEnabled.newValue)
       themeControls.hidden = !changes.themingEnabled.newValue
@@ -238,6 +248,7 @@
   enhancedNamingCheckbox.addEventListener("change", saveSettings)
   skipSplashScreenCheckbox.addEventListener("change", saveSettings)
   dashboardHomeCheckbox.addEventListener("change", saveSettings)
+  statusManagerCheckbox.addEventListener("change", saveSettings)
   themingCheckbox.addEventListener("change", () => {
     themeControls.hidden = !themingCheckbox.checked
     saveSettings()

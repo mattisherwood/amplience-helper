@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Amplience Helper",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "description": "A suite of tools bundled in a browser extension to help every-day Amplience super-users create content at the speed of ideas.",
   "browser_specific_settings": {
     "gecko": {
@@ -197,6 +197,16 @@
     {
       "matches": ["https://app.amplience.net/*"],
       "js": ["modules/skip-splash-screen/skip-splash-screen.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://app.amplience.net/content*",
+        "https://nextgen.amplience.net/*",
+        "https://unifiedapp.amplience.net/*"
+      ],
+      "css": ["modules/status-manager/status-manager.css"],
+      "js": ["modules/status-manager/status-manager.js"],
       "run_at": "document_idle"
     },
     {
