@@ -38,6 +38,7 @@ amplience-helper/
 │   ├── dashboard-home/    # New UI: placeholder dashboard at /<username> + logo link
 │   ├── favicon-swapper/   # Per-area tab favicon + context-aware title prefix
 │   ├── flows-filter/      # Workforce content-flow search/filter UI
+│   ├── functional-patches/ # Small behaviour fixes, each with its own sub-toggle (e.g. preview locale sync)
 │   ├── hotkeys/           # Keyboard shortcuts + ? help overlay
 │   ├── status-manager/    # Hides "(Archived)" statuses; adds the new UI editor's status picker
 │   ├── style-patches/     # Responsive/readability CSS overrides
@@ -60,6 +61,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - `faviconSwapperEnabled` (Favicon & Title Updater)
 - `dashboardHomeEnabled` (Dashboard Home)
 - `statusManagerEnabled` (Status Manager)
+- `functionalPatchesEnabled` (Functional Patches, parent toggle) + one key per patch, e.g. `previewLocaleSyncEnabled` (options page only; a patch runs only when both are on)
 
 **Style scoping pattern.** CSS-injecting modules gate their styles on a `data-amplience-*="enabled"` attribute on `<html>`, set/cleared by the module's JS in response to its toggle. Examples: `data-amplience-style-patches="enabled"`, `data-amplience-theming="enabled"`. Every CSS rule must be scoped to its attribute so disabling instantly reverts. Don't write unscoped CSS.
 
@@ -73,6 +75,8 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 
 **Toggle UI.** Any new module needs entries in both `popup.html`/`popup.js` and `options.html`/`options.js`. Match the wording in both places exactly — the release checklist explicitly checks this.
 
+**Functional Patches.** Small fixes to existing Amplience *behaviour* that add no UI of their own go in `modules/functional-patches/` as their own file, not in Style Patches and not as a new top-level module. Each gets its own `<name>Enabled` key and a `.sub-option` row on the options page (not the popup), and runs only when both its key and `functionalPatchesEnabled` are on. Anything bigger gets its own module.
+
 **Manifest scoping.** Be tight with `matches` patterns. Only run scripts on the URLs they need. Currently:
 
 - Favicon swapper: `app.amplience.net/*` and `support.amplience.com/*`
@@ -84,6 +88,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.nextgen.js` + `.nextgen.css` and `status-manager.bridge.js` in the page's own `"world": "MAIN"` on the new UI only (keeps the open editor's item version in step after a status change)
 - Theming: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Style patches: `app.amplience.net/*` (per-area CSS under `/content/*`, `/media/*`, `/content-studio/*`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
+- Functional patches: preview locale sync on `app.amplience.net/content/*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`preview-locale-sync.js`, one file with a small adapter per UI)
 
 **Permissions.** Only `storage` is requested. If a new module needs more, push back hard before adding — the privacy story matters and the Chrome Web Store review will scrutinise it.
 

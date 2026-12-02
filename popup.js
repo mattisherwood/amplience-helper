@@ -8,6 +8,7 @@
     flowsWebhooksEnabled: true,
     hotkeysEnabled: true,
     stylesEnabled: true,
+    functionalPatchesEnabled: true,
     enhancedNamingEnabled: true,
     skipSplashScreenEnabled: false,
     dashboardHomeEnabled: true,
@@ -29,6 +30,9 @@
   const flowsWebhooksCheckbox = document.getElementById("flowsWebhooksEnabled")
   const hotkeysCheckbox = document.getElementById("hotkeysEnabled")
   const stylesCheckbox = document.getElementById("stylesEnabled")
+  const functionalPatchesCheckbox = document.getElementById(
+    "functionalPatchesEnabled",
+  )
   const enhancedNamingCheckbox = document.getElementById(
     "enhancedNamingEnabled",
   )
@@ -142,6 +146,7 @@
       flowsWebhooksCheckbox.checked = settings.flowsWebhooksEnabled
       hotkeysCheckbox.checked = settings.hotkeysEnabled
       stylesCheckbox.checked = settings.stylesEnabled
+      functionalPatchesCheckbox.checked = settings.functionalPatchesEnabled
       enhancedNamingCheckbox.checked = settings.enhancedNamingEnabled
       skipSplashScreenCheckbox.checked = settings.skipSplashScreenEnabled
       dashboardHomeCheckbox.checked = settings.dashboardHomeEnabled
@@ -161,6 +166,7 @@
       flowsWebhooksEnabled: flowsWebhooksCheckbox.checked,
       hotkeysEnabled: hotkeysCheckbox.checked,
       stylesEnabled: stylesCheckbox.checked,
+      functionalPatchesEnabled: functionalPatchesCheckbox.checked,
       enhancedNamingEnabled: enhancedNamingCheckbox.checked,
       skipSplashScreenEnabled: skipSplashScreenCheckbox.checked,
       dashboardHomeEnabled: dashboardHomeCheckbox.checked,
@@ -204,6 +210,12 @@
       stylesCheckbox.checked = Boolean(changes.stylesEnabled.newValue)
     }
 
+    if (changes.functionalPatchesEnabled) {
+      functionalPatchesCheckbox.checked = Boolean(
+        changes.functionalPatchesEnabled.newValue,
+      )
+    }
+
     if (changes.enhancedNamingEnabled) {
       enhancedNamingCheckbox.checked = Boolean(
         changes.enhancedNamingEnabled.newValue,
@@ -245,6 +257,7 @@
   flowsWebhooksCheckbox.addEventListener("change", saveSettings)
   hotkeysCheckbox.addEventListener("change", saveSettings)
   stylesCheckbox.addEventListener("change", saveSettings)
+  functionalPatchesCheckbox.addEventListener("change", saveSettings)
   enhancedNamingCheckbox.addEventListener("change", saveSettings)
   skipSplashScreenCheckbox.addEventListener("change", saveSettings)
   dashboardHomeCheckbox.addEventListener("change", saveSettings)
