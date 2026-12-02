@@ -39,6 +39,7 @@ amplience-helper/
 │   ├── favicon-swapper/   # Per-area tab favicon + context-aware title prefix
 │   ├── flows-filter/      # Workforce content-flow search/filter UI
 │   ├── hotkeys/           # Keyboard shortcuts + ? help overlay
+│   ├── status-manager/    # Hides "(Archived)" statuses; adds the new UI editor's status picker
 │   ├── style-patches/     # Responsive/readability CSS overrides
 │   └── theming/           # Per-hub colour + dark mode
 ├── CHANGELOG.md           # User-focused, top-level
@@ -58,6 +59,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - `themingEnabled` + `themingHubs` (Theming, per-hub object)
 - `faviconSwapperEnabled` (Favicon & Title Updater)
 - `dashboardHomeEnabled` (Dashboard Home)
+- `statusManagerEnabled` (Status Manager)
 
 **Style scoping pattern.** CSS-injecting modules gate their styles on a `data-amplience-*="enabled"` attribute on `<html>`, set/cleared by the module's JS in response to its toggle. Examples: `data-amplience-style-patches="enabled"`, `data-amplience-theming="enabled"`. Every CSS rule must be scoped to its attribute so disabling instantly reverts. Don't write unscoped CSS.
 
@@ -79,6 +81,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - Flows webhooks: `app.amplience.net/content-studio/*` (`flows-webhooks.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`flows-webhooks.nextgen.js` + `flows-webhooks.nextgen.css`), both after the shared `flows-webhooks.core.js` + `flows-webhooks.dialog.js` and `flows-webhooks.css`; plus `flows-webhooks.bridge.js` on the new UI in the page's own `"world": "MAIN"` (no extra permission; it only asks the app to refetch its webhook list)
 - Hotkeys: `app.amplience.net/content*` (`hotkeys.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`hotkeys.nextgen.js`)
 - Dashboard Home: `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`dashboard-home.host.js`, `.panels.js`, `.overview.js` and `dashboard-home.js` + CSS, plus `dashboard-home.guard.js` in the page's own `"world": "MAIN"` at `document_start`)
+- Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.nextgen.js` + `.nextgen.css` and `status-manager.bridge.js` in the page's own `"world": "MAIN"` on the new UI only (keeps the open editor's item version in step after a status change)
 - Theming: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Style patches: `app.amplience.net/*` (per-area CSS under `/content/*`, `/media/*`, `/content-studio/*`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 

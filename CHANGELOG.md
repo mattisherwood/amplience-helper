@@ -1,5 +1,29 @@
 # Changelog
 
+## v2.10.0 - 2026-12-02
+
+### Summary
+
+The new UI's content item editor now shows the item's status, and lets you change it.
+
+### Module Highlights
+
+- Status Manager: In the new UI's content item editor, a status pill now sits next to the assignee, like in the classic editor. Click it to change the status; archived statuses aren't listed. You can keep editing and save as normal afterwards.
+
+---
+
+## v2.9.0 - 2026-12-02
+
+### Summary
+
+New Status Manager module for hiding retired workflow statuses.
+
+### Module Highlights
+
+- Status Manager: Statuses can't be deleted in Amplience, so rename any you no longer want to end in "(Archived)" (e.g. "New (Archived)") and they'll no longer appear in the status pickers, in both the classic and new UIs. Content already set to an archived status still shows it. On by default; turn off "Enable Status Manager" in the popup or options to see them again.
+
+---
+
 ## v2.8.0 - 2026-11-30
 
 ### Summary

@@ -1,0 +1,6 @@
+/* Hide statuses renamed to end in "(Archived)" from the status pickers.
+   The option is only tagged, never removed, so Amplience's own menu logic is
+   untouched and disabling the module shows it again straight away. */
+[data-amplience-status-manager="enabled"] [data-amplience-status-archived] {
+  display: none;
+}
