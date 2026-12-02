@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.11.0 - 2026-12-02
+
+### Summary
+
+New Functional Patches module for small fixes to how Amplience behaves, starting with keeping the preview's locale in step with the item you're editing.
+
+### Module Highlights
+
+- Functional Patches: When you switch an item-level localised content item to another locale, the preview now switches to that locale too, in both the classic and new UIs. On by default; to turn it off, untick "Keep the preview's locale in step with the item" under "Enable Functional Patches" on the options page (or turn off Functional Patches altogether in the popup).
+
+---
+
 ## v2.10.0 - 2026-12-02
 
 ### Summary

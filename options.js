@@ -10,6 +10,8 @@
     hotkeysKeycastEnabled: false,
     stylesEnabled: true,
     pinnedTabsIconsEnabled: true,
+    functionalPatchesEnabled: true,
+    previewLocaleSyncEnabled: true,
     enhancedNamingEnabled: true,
     skipSplashScreenEnabled: false,
     dashboardHomeEnabled: true,
@@ -39,6 +41,15 @@
     "pinnedTabsIconsEnabled",
   )
   const pinnedTabsIconsOption = document.getElementById("pinnedTabsIconsOption")
+  const functionalPatchesCheckbox = document.getElementById(
+    "functionalPatchesEnabled",
+  )
+  const previewLocaleSyncCheckbox = document.getElementById(
+    "previewLocaleSyncEnabled",
+  )
+  const previewLocaleSyncOption = document.getElementById(
+    "previewLocaleSyncOption",
+  )
   const enhancedNamingCheckbox = document.getElementById(
     "enhancedNamingEnabled",
   )
@@ -171,6 +182,9 @@
       stylesCheckbox.checked = settings.stylesEnabled
       pinnedTabsIconsCheckbox.checked = settings.pinnedTabsIconsEnabled
       pinnedTabsIconsOption.hidden = !settings.stylesEnabled
+      functionalPatchesCheckbox.checked = settings.functionalPatchesEnabled
+      previewLocaleSyncCheckbox.checked = settings.previewLocaleSyncEnabled
+      previewLocaleSyncOption.hidden = !settings.functionalPatchesEnabled
       enhancedNamingCheckbox.checked = settings.enhancedNamingEnabled
       skipSplashScreenCheckbox.checked = settings.skipSplashScreenEnabled
       dashboardHomeCheckbox.checked = settings.dashboardHomeEnabled
@@ -193,6 +207,8 @@
         hotkeysKeycastEnabled: hotkeysKeycastCheckbox.checked,
         stylesEnabled: stylesCheckbox.checked,
         pinnedTabsIconsEnabled: pinnedTabsIconsCheckbox.checked,
+        functionalPatchesEnabled: functionalPatchesCheckbox.checked,
+        previewLocaleSyncEnabled: previewLocaleSyncCheckbox.checked,
         enhancedNamingEnabled: enhancedNamingCheckbox.checked,
         skipSplashScreenEnabled: skipSplashScreenCheckbox.checked,
         dashboardHomeEnabled: dashboardHomeCheckbox.checked,
@@ -254,6 +270,19 @@
       )
     }
 
+    if (changes.functionalPatchesEnabled) {
+      functionalPatchesCheckbox.checked = Boolean(
+        changes.functionalPatchesEnabled.newValue,
+      )
+      previewLocaleSyncOption.hidden = !changes.functionalPatchesEnabled.newValue
+    }
+
+    if (changes.previewLocaleSyncEnabled) {
+      previewLocaleSyncCheckbox.checked = Boolean(
+        changes.previewLocaleSyncEnabled.newValue,
+      )
+    }
+
     if (changes.enhancedNamingEnabled) {
       enhancedNamingCheckbox.checked = Boolean(
         changes.enhancedNamingEnabled.newValue,
@@ -303,6 +332,11 @@
     saveSettings()
   })
   pinnedTabsIconsCheckbox.addEventListener("change", saveSettings)
+  functionalPatchesCheckbox.addEventListener("change", () => {
+    previewLocaleSyncOption.hidden = !functionalPatchesCheckbox.checked
+    saveSettings()
+  })
+  previewLocaleSyncCheckbox.addEventListener("change", saveSettings)
   enhancedNamingCheckbox.addEventListener("change", saveSettings)
   skipSplashScreenCheckbox.addEventListener("change", saveSettings)
   dashboardHomeCheckbox.addEventListener("change", saveSettings)

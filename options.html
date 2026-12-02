@@ -256,6 +256,28 @@
     </div>
 
     <div class="fieldset">
+        <label class="option" for="functionalPatchesEnabled">
+            <input type="checkbox" id="functionalPatchesEnabled" />
+            Enable Functional Patches
+        </label>
+
+        <p class="description">
+            Small fixes to how Amplience behaves, rather than how it looks. Choose which ones to use below.
+        </p>
+
+        <div class="sub-option" id="previewLocaleSyncOption" hidden>
+            <label class="option" for="previewLocaleSyncEnabled">
+                <input type="checkbox" id="previewLocaleSyncEnabled" />
+                Keep the preview's locale in step with the item
+            </label>
+
+            <p class="description">
+                When you switch a content item to another locale (item-level localisation), the preview switches to that locale too, so you see the version you're editing. You can still pick another preview locale by hand. Works in both the classic and new UIs.
+            </p>
+        </div>
+    </div>
+
+    <div class="fieldset">
         <label class="option" for="enhancedNamingEnabled">
             <input type="checkbox" id="enhancedNamingEnabled" />
             Enable Enhanced Naming
