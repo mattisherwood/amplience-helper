@@ -11,6 +11,7 @@ Flows now have proper owners, in both the classic and new UIs: pick a person fro
 - Flows Filter: Click the badge at the top-right of a flow card to choose its owner from the people in your organisation (or "Shared (Org)", or no owner). The owner is saved as a `[user:…]` tag at the end of the flow's description, which the extension hides and shows as the badge with that person's initials (hover for their full name). Your own flows get a highlighted border. Flows without an owner show a "+" badge when you hover over them.
 - Flows Filter: Choosing an owner also removes any old initials (e.g. `[MI]`) from the flow's title. Flows that still use initials keep showing them as before.
 - Flows Filter: "My flows" (classic UI) now goes by the flow's owner where one is set, so it no longer depends on initials that two people might share.
+- Dashboard Home: The Assigned content panel's Status filter now only lists statuses that have content for the chosen repository and assignee, with a count for each, so unused and archived statuses no longer clutter it.
 
 ### Migration Notes
 

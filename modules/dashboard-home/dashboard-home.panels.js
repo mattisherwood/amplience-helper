@@ -284,10 +284,15 @@
 
   // ---- content items -------------------------------------------------------
 
-  async function findItems(hub, { size, repositoryId, assignee, stateId }) {
+  // withStates also asks for a count per workflow status. The API counts with
+  // the other fields' filters applied but not the status filter itself, so
+  // the counts say which statuses have items for the current repository and
+  // assignee (checked against a real hub).
+  async function findItems(hub, { size, repositoryId, assignee, stateId, withStates }) {
     const fields = []
     if (assignee) fields.push({ facetAs: "ENUM", field: "assignees", filter: { type: "IN", values: [assignee] } })
     if (stateId) fields.push({ facetAs: "ENUM", field: "workflow.state", filter: { type: "IN", values: [stateId] } })
+    else if (withStates) fields.push({ facetAs: "ENUM", field: "workflow.state" })
     const query = 'status:"ACTIVE"' + (repositoryId ? ` contentRepositoryId:"${repositoryId}"` : "")
     const result = await host().api(
       "POST",
@@ -299,6 +304,7 @@
     return {
       items: (data._embedded && data._embedded["content-items"]) || [],
       total: (data.page && data.page.totalElements) || 0,
+      facets: data._facets || {},
     }
   }
 
@@ -330,7 +336,8 @@
     const listArea = el("div", "list")
 
     const reload = pagedList(listArea, async (size) => {
-      const { items, total } = await findItems(hub, { size, ...state })
+      const { items, total, facets } = await findItems(hub, { size, ...state, withStates: true })
+      showStatuses(facets.state || [])
       count.replaceChildren(el("strong", "", total.toLocaleString()), total === 1 ? " item" : " items")
       // Name the assignees unless the list is just yours.
       const names = (item) => state.assignee === me
@@ -345,6 +352,20 @@
       state[key] = value
       reload()
     }
+    // Status lists only the statuses that have items for the current
+    // repository and assignee (so no unused or archived ones), with counts;
+    // the chosen one stays listed even if it drops to none.
+    const statusFilter = select("Status", [["All", ""]], state.stateId, set("stateId"))
+    const statusField = statusFilter.querySelector("select")
+    function showStatuses(stateCounts) {
+      const counts = new Map(stateCounts.filter((entry) => entry._id).map((entry) => [entry._id, Number(entry.count)]))
+      const options = lookups.states
+        .filter((status) => counts.get(status.id) > 0 || status.id === state.stateId)
+        .map((status) => new Option(`${status.label} (${(counts.get(status.id) || 0).toLocaleString()})`, status.id))
+      statusField.replaceChildren(new Option("All", ""), ...options)
+      statusField.value = state.stateId
+    }
+
     const people = Object.entries(lookups.userNames)
       .filter(([id]) => id !== me)
       .sort((a, b) => a[1].localeCompare(b[1]))
@@ -357,7 +378,7 @@
       ), state.repositoryId, set("repositoryId")),
       select("Assignee", (me ? [["Me", me]] : []).concat([["Anyone", ""], ["Unassigned", "UNASSIGNED"]], people),
         state.assignee, set("assignee")),
-      select("Status", [["All", ""]].concat(lookups.states.map((s) => [s.label, s.id])), state.stateId, set("stateId")),
+      statusFilter,
     )
     body.append(filters, listArea)
     return section
