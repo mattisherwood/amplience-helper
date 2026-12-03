@@ -192,6 +192,7 @@
     }
   }
 
+  /* Owner badge - a button that opens the owner picker (flows-filter.owners.js) */
   .author-badge {
     display: block;
     position: absolute;
@@ -201,8 +202,33 @@
     border: solid 2px var(--mantine-color-default-border, #d9dfe3);
     border-radius: 99rem;
     padding: 0.4rem 0.6rem;
-    pointer-events: none;
+    color: var(--mantine-color-black, #000);
+    font: inherit;
     text-align: center;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--mantine-color-dimmed, #868e96);
+    }
+
+    /* Flows owned by the signed-in user */
+    &.is-mine {
+      border-color: var(--mantine-primary-color-filled, #228be6);
+    }
+
+    /* "+" on cards without an owner: only shown on hover/focus */
+    &.is-empty {
+      border-style: dashed;
+      background: transparent;
+      color: var(--mantine-color-dimmed, #868e96);
+      opacity: 0;
+    }
+  }
+
+  .flow-card:hover .author-badge.is-empty,
+  .flow-card:focus-within .author-badge.is-empty {
+    opacity: 1;
   }
 
   .tags {

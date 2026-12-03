@@ -1,0 +1,88 @@
+/*
+ * Flows Filter - owner picker (both UIs), opened from a flow's owner badge
+ * and appended to <body>. See flows-filter.owners.js. Uses Mantine's CSS
+ * variables, which both UIs define, so it follows light/dark mode.
+ */
+
+[data-flows-filter="enabled"] {
+  /* Owner picker, opened from a badge (appended to <body>) */
+  .ah-flow-owner-picker {
+    position: fixed;
+    z-index: 1000;
+    min-width: 14rem;
+    max-width: 20rem;
+    padding: 0.25rem;
+    border: 1px solid var(--mantine-color-default-border, #dee2e6);
+    border-radius: var(--mantine-radius-md, 8px);
+    background: var(--mantine-color-body, #fff);
+    box-shadow: var(--mantine-shadow-md, 0 4px 12px rgb(0 0 0 / 15%));
+    color: var(--mantine-color-text, #000);
+    font-size: var(--mantine-font-size-sm, 0.875rem);
+  }
+
+  .ah-flow-owner-heading {
+    padding: 0.4rem 0.6rem 0.25rem;
+    color: var(--mantine-color-dimmed, #868e96);
+    font-size: var(--mantine-font-size-xs, 0.75rem);
+    font-weight: 600;
+  }
+
+  .ah-flow-owner-list {
+    max-height: 18rem;
+    overflow-y: auto;
+  }
+
+  .ah-flow-owner-option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    border-radius: var(--mantine-radius-sm, 4px);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      background: var(--mantine-color-default-hover, #f1f3f5);
+    }
+
+    &[aria-current="true"] {
+      font-weight: 600;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  .ah-flow-owner-chip {
+    flex: none;
+    min-width: 1.9rem;
+    padding: 0.2rem 0.3rem;
+    border: 1px solid var(--mantine-color-default-border, #d9dfe3);
+    border-radius: 99rem;
+    background: transparent;
+    color: var(--mantine-color-black, #000);
+    font-size: var(--mantine-font-size-xs, 0.75rem);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+
+    &:empty {
+      border-style: dashed;
+      min-height: 1.4rem;
+    }
+  }
+
+  .ah-flow-owner-status {
+    padding: 0.4rem 0.6rem;
+    color: var(--mantine-color-dimmed, #868e96);
+    font-size: var(--mantine-font-size-xs, 0.75rem);
+  }
+}

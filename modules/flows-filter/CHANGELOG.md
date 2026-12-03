@@ -1,5 +1,27 @@
 # Flows Filter Changelog
 
+## 2026-12-03 (extension v2.12.0)
+
+### Added
+
+- Flow owners as user IDs: a `[user:<uuid>]` tag at the end of the description (`[user:Org]` for shared flows). `parseFlowText()` returns it as `userId` (the full GraphQL user ID, base64 of `User:<uuid>`, is accepted too and normalised to the UUID by `toUserUuid()`), strips it from the description, and maps `[user:Org]` to `author: "Org"`. Title initials remain the fallback.
+- Both UIs: the owner badge resolves user IDs to the org member's initials and name, and is now a button that opens an owner picker (org members, "Shared (Org)", "No owner"). Choosing one rewrites the flow via `updateContentFlow`, removing any title initials and replacing the description's `[user:]` tag. The signed-in user's flows get an `is-mine` border; ownerless flows get a "+" badge, visible on hover/focus.
+- `flows-filter.owners.js` + `.owners.css` (both UIs): the badge, picker, saving, and `isMine()`. Each UI places the badge itself and decides how its card catches up after a change.
+- `flows-filter.api.js` (both UIs): token lookup, signed-in user + org members (`viewer`, `Organization.members`), read/update a flow. The new UI finds the org by the name in its URL; the classic UI derives it from the hub ID in its URL (`CMSHub:<orgId>/<hubId>` -> `Organization:<orgId>`). Self-contained, like the other modules' API helpers.
+- New UI: `flows-filter.bridge.js` (page world) invalidates the `ContentFlows` tag on the app's `graphQLApi` RTK Query slice so the listing refetches after an owner change.
+- Classic UI: flow IDs come from each card's `data-testid="workflow-card-<id>"`. After an owner change the card is re-decorated from the saved label/description (`redecorateFlow()`), since the module has already replaced the card's text and the app wouldn't re-render it. Member data is loaded (once per hub) before the filter bar is injected.
+
+### Changed
+
+- Classic UI: "My flows" uses `isMine()` - the `[user:]` owner if there is one, otherwise the title initials as before. The badge is now a `<button>` (was a non-interactive `div`); `.author-badge` keeps its class, so the table view layout is unchanged.
+
+### Notes
+
+- Verified 2026-12-03 on a throwaway flow: `updateContentFlow` with only `label`/`description` leaves the flow definition and status untouched, and a later Save in the flow editor (title change) didn't overwrite a `[user:]` tag added via the API.
+- Verified the classic UI the same way: owner change, card refresh, "My flows" by user ID, and that clicking the badge doesn't open the card's own menu.
+
+---
+
 ## 2026-12-03 (extension v2.11.2)
 
 ### Added

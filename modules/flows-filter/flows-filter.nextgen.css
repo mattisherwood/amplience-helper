@@ -23,19 +23,43 @@
 
   .ah-flow-author-badge {
     position: absolute;
-    top: var(--card-padding, 0.75rem);
-    right: var(--card-padding, 0.75rem);
+    top: 0.5rem;
+    right: 0.5rem;
     min-width: 2rem;
     padding: 0.3rem 0.5rem;
     border: 2px solid var(--mantine-color-default-border, #d9dfe3);
     border-radius: 99rem;
     background: #ecf1fc;
     color: var(--mantine-color-black, #000);
+    font: inherit;
     font-size: var(--mantine-font-size-xs, 0.75rem);
     font-weight: 600;
     line-height: 1.2;
     text-align: center;
-    pointer-events: none;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--mantine-color-dimmed, #868e96);
+    }
+
+    /* Flows owned by the signed-in user */
+    &.is-mine {
+      border-color: var(--mantine-primary-color-filled, #228be6);
+    }
+
+    /* "+" on cards without an owner: only shown on hover/focus */
+    &.is-empty {
+      border-style: dashed;
+      background: transparent;
+      color: var(--mantine-color-dimmed, #868e96);
+      opacity: 0;
+    }
+  }
+
+  [data-ah-flow-source]:hover .ah-flow-author-badge.is-empty,
+  [data-ah-flow-source]:focus-within .ah-flow-author-badge.is-empty {
+    opacity: 1;
   }
 
   .ah-flow-tags {

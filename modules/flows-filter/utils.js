@@ -40,7 +40,11 @@ function createHexColorFromString(str, options = {}) {
 /*
  * Flow naming convention, shared by the classic (flows-filter.js) and new UI
  * (flows-filter.nextgen.js) flow lists:
- *   - "[AB]" in the title is the author's initials ("[Org]" for shared flows)
+ *   - "[user:<id>]" in the description is the flow's owner. The id is the
+ *     user's UUID, or their full GraphQL ID (base64 of "User:<uuid>"), or
+ *     "Org" for shared flows. Only the new UI can resolve and set it.
+ *   - "[AB]" in the title is the older author-initials convention ("[Org]"
+ *     for shared flows), still read as a fallback
  *   - "#word" in the title or description is a tag
  *
  * Anything written as `#word` is treated as a tag, except things that are
@@ -51,6 +55,7 @@ function createHexColorFromString(str, options = {}) {
  */
 const FLOW_TAG_PATTERN = /#([\w-]+)/g
 const FLOW_AUTHOR_PATTERN = /\s*\[([^\]]{1,3})\]\s*/
+const FLOW_USER_PATTERN = /\s*\[user:([^\]\s]+)\]\s*/i
 
 function isNotAFlowTag(tag) {
   return /^\d+$/.test(tag) || /^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(tag)
@@ -66,15 +71,38 @@ function stripFlowTags(text) {
 }
 
 /**
- * Splits a flow's title and description into author, tags and clean text.
+ * Turns a user ID in either accepted form (UUID, or GraphQL ID) into a UUID.
+ * Anything else (e.g. "Org") is returned unchanged.
+ * @param {string} id
+ * @returns {string}
+ */
+function toUserUuid(id) {
+  try {
+    const decoded = atob(id)
+    if (decoded.startsWith("User:")) return decoded.slice(5)
+  } catch (error) {
+    // Not base64, so already a UUID (or "Org")
+  }
+  return id
+}
+
+/**
+ * Splits a flow's title and description into owner, tags and clean text.
+ * `userId` is the owner's UUID from a [user:] tag, or "" if there isn't one.
+ * `author` is "Org" for shared flows, otherwise the title's initials, if any.
  * @param {string} titleText
  * @param {string} [descriptionText]
- * @returns {{author: string, title: string, description: string, tags: string[]}}
+ * @returns {{author: string, userId: string, title: string, description: string, tags: string[]}}
  */
 function parseFlowText(titleText, descriptionText = "") {
   const titleSource = titleText.trim()
-  const descriptionSource = descriptionText.trim()
+  const userMatch = descriptionText.match(FLOW_USER_PATTERN)
+  const descriptionSource = descriptionText
+    .replace(FLOW_USER_PATTERN, " ")
+    .trim()
   const authorMatch = titleSource.match(FLOW_AUTHOR_PATTERN)
+  const user = userMatch ? toUserUuid(userMatch[1]) : ""
+  const isOrg = user.toLowerCase() === "org"
 
   const tags = [
     ...titleSource.matchAll(FLOW_TAG_PATTERN),
@@ -85,7 +113,8 @@ function parseFlowText(titleText, descriptionText = "") {
     .filter((tag, index, allTags) => allTags.indexOf(tag) === index)
 
   return {
-    author: authorMatch ? authorMatch[1] : "",
+    author: isOrg ? "Org" : authorMatch ? authorMatch[1] : "",
+    userId: isOrg ? "" : user,
     title: stripFlowTags(titleSource.replace(FLOW_AUTHOR_PATTERN, " ")),
     description: stripFlowTags(descriptionSource),
     tags,

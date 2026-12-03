@@ -2,13 +2,13 @@
 //
 // Separate from flows-filter.js on purpose (same reasoning as
 // hotkeys.nextgen.js): that file targets the classic Workforce app's DOM,
-// whereas the new UI renders its own flow cards. The naming convention
-// ("[AB]" author initials, "#tags") is parsed by parseFlowText() in utils.js,
-// so both UIs read flow names the same way.
+// whereas the new UI renders its own flow cards. The naming convention is
+// parsed by parseFlowText() in utils.js, so both UIs read flows the same way.
 //
-// So far this only decorates the grid-view cards on the flows listing:
-//   - the author's initials (or "Org") move from the title into a round
-//     badge at the card's top-right
+// So far this decorates the grid-view cards on the flows listing:
+//   - an owner badge at the card's top-right (see flows-filter.owners.js).
+//     Clicking it opens a picker to change the owner; afterwards the app is
+//     asked to refetch its flow list, so the card updates by itself.
 //   - #tags move from the title/description into coloured tag chips
 //
 // React owns the title and description <p>s, so they're never edited. Each
@@ -18,6 +18,13 @@
 
 ;(function () {
   "use strict"
+
+  const api = globalThis.AmplienceFlowsFilterApi
+  const owners = globalThis.AmplienceFlowOwners
+  if (!api || !owners) {
+    console.error("[Amplience Helper] flows-filter.api.js/owners.js not loaded")
+    return
+  }
 
   const DEFAULT_SETTINGS = {
     flowFilter: true,
@@ -31,8 +38,9 @@
 
   /*
    * Each card in the flows grid. The flow-actions testid (on the card's "..."
-   * menu) confirms it's a flow card rather than some other resource card. If
-   * either testid goes away, cards are just left as stock Amplience.
+   * menu) confirms it's a flow card rather than some other resource card,
+   * and its suffix is the flow's ID. If either testid goes away, cards are
+   * just left as stock Amplience.
    */
   const CARD_SELECTOR = '[data-testid="resource-card-shell"]'
   const FLOW_CARD_MARKER = '[data-testid^="flow-actions:"]'
@@ -47,12 +55,36 @@
   let observer = null
   let syncTimeout = null
 
+  // The signed-in user and the org's members, for resolving [user:] tags.
+  // Loaded once per org; null while loading.
+  let people = null
+  let peopleOrg = null
+
   // /:org/flows/:hub is the listing; anything deeper is an editor, runs etc.
-  function isFlowsListing() {
-    const [, area, hubName, section] = window.location.pathname
+  function getListingOrg() {
+    const [orgName, area, hubName, section] = window.location.pathname
       .split("/")
       .filter(Boolean)
-    return area === "flows" && Boolean(hubName) && !section
+    return area === "flows" && hubName && !section ? orgName : null
+  }
+
+  function loadPeople(orgName) {
+    if (peopleOrg === orgName) return
+    peopleOrg = orgName
+    people = null
+
+    api
+      .getPeople({ orgName })
+      .catch((error) => {
+        // Badges fall back to initials and "?" for [user:] tags.
+        console.warn("[Amplience Helper] Couldn't load org members", error)
+        return { viewerId: "", members: new Map() }
+      })
+      .then((result) => {
+        if (peopleOrg !== orgName) return // moved to another org meanwhile
+        people = result
+        scheduleSync()
+      })
   }
 
   /* -------------------------------------------------------- decoration ---- */
@@ -69,17 +101,6 @@
 
     // A description that was only tags is hidden rather than left empty.
     if (text) original.after(copy)
-  }
-
-  function createAuthorBadge(author) {
-    const badge = document.createElement("div")
-    badge.className = `${INJECTED_CLASS} ah-flow-author-badge`
-    badge.textContent = author
-    badge.style.backgroundColor = createHexColorFromString(author, {
-      shade: "light",
-      threshold: 200,
-    })
-    return badge
   }
 
   function createTags(tags) {
@@ -107,7 +128,7 @@
     card.removeAttribute(SOURCE_ATTRIBUTE)
   }
 
-  function decorateCard(card) {
+  function decorateCard(card, flowId) {
     const stack = card.querySelector(TEXT_STACK_SELECTOR)
     if (!stack) return
 
@@ -116,23 +137,32 @@
     )
     if (!titleP) return
 
-    // Skip cards that are already decorated from this exact text, so that
-    // our own DOM changes don't keep re-triggering work.
-    const source = `${titleP.textContent}\n${descriptionP?.textContent ?? ""}`
+    // Skip cards already decorated from this exact text (and people data),
+    // so that our own DOM changes don't keep re-triggering work.
+    const source = [
+      people ? "people" : "loading",
+      titleP.textContent,
+      descriptionP?.textContent ?? "",
+    ].join("\n")
     if (card.getAttribute(SOURCE_ATTRIBUTE) === source) return
 
     undecorateCard(card)
 
-    const { author, title, description, tags } = parseFlowText(
-      titleP.textContent,
-      descriptionP?.textContent,
+    const flow = parseFlowText(titleP.textContent, descriptionP?.textContent)
+
+    replaceText(titleP, flow.title)
+    replaceText(descriptionP, flow.description)
+
+    card.appendChild(
+      owners.createOwnerBadge({
+        className: `${INJECTED_CLASS} ah-flow-author-badge`,
+        flowId,
+        flow,
+        people,
+        onChange: api.refreshFlowList,
+      }),
     )
-
-    replaceText(titleP, title)
-    replaceText(descriptionP, description)
-
-    if (author) card.appendChild(createAuthorBadge(author))
-    if (tags.length) stack.appendChild(createTags(tags))
+    if (flow.tags.length) stack.appendChild(createTags(flow.tags))
 
     card.setAttribute(SOURCE_ATTRIBUTE, source)
   }
@@ -141,14 +171,19 @@
 
   function sync() {
     syncTimeout = null
-    if (!enabled || !isFlowsListing()) return
+    const orgName = enabled && getListingOrg()
+    if (!orgName) return
+
+    loadPeople(orgName)
 
     for (const card of document.querySelectorAll(CARD_SELECTOR)) {
-      if (!card.querySelector(FLOW_CARD_MARKER)) continue
+      const marker = card.querySelector(FLOW_CARD_MARKER)
+      if (!marker) continue
 
       // One odd card shouldn't stop the rest being decorated.
       try {
-        decorateCard(card)
+        const flowId = marker.dataset.testid.slice("flow-actions:".length)
+        decorateCard(card, flowId)
       } catch (error) {
         console.warn("[Amplience Helper] Couldn't decorate flow card", error)
       }
@@ -188,6 +223,7 @@
     observer = null
     clearTimeout(syncTimeout)
     syncTimeout = null
+    owners.closePicker()
 
     document
       .querySelectorAll(`[${SOURCE_ATTRIBUTE}]`)

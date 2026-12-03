@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.12.0 - 2026-12-03
+
+### Summary
+
+Flows now have proper owners, in both the classic and new UIs: pick a person from your organisation instead of relying on initials in the title.
+
+### Module Highlights
+
+- Flows Filter: Click the badge at the top-right of a flow card to choose its owner from the people in your organisation (or "Shared (Org)", or no owner). The owner is saved as a `[user:…]` tag at the end of the flow's description, which the extension hides and shows as the badge with that person's initials (hover for their full name). Your own flows get a highlighted border. Flows without an owner show a "+" badge when you hover over them.
+- Flows Filter: Choosing an owner also removes any old initials (e.g. `[MI]`) from the flow's title. Flows that still use initials keep showing them as before.
+- Flows Filter: "My flows" (classic UI) now goes by the flow's owner where one is set, so it no longer depends on initials that two people might share.
+
+### Migration Notes
+
+- Nothing to do. Existing initials keep working; switch a flow over whenever you like by clicking its badge.
+
+---
+
 ## v2.11.2 - 2026-12-03
 
 ### Summary
