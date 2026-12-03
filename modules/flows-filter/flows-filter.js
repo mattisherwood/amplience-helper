@@ -15,6 +15,15 @@
   let usernameLookupInFlight = false
   let initialsWaitAttempts = 0
 
+  const api = globalThis.AmplienceFlowsFilterApi
+  const owners = globalThis.AmplienceFlowOwners
+
+  // The signed-in user and the org's members, for resolving [user:] tags
+  // (see flows-filter.owners.js). Loaded once per hub.
+  let people = null
+  let peopleHub = null
+  let peoplePromise = null
+
   const MAX_INITIALS_WAIT_ATTEMPTS = 20
   const INITIALS_WAIT_RETRY_INTERVAL = 250
   const TABLE_VIEW_HEADER_ID = "flow-table-header"
@@ -59,6 +68,27 @@
     if (contentContainer.firstElementChild !== existingHeader) {
       contentContainer.insertBefore(existingHeader, contentContainer.firstChild)
     }
+  }
+
+  // Classic flow URLs: /content-studio/<hub's GraphQL ID>/content-flows
+  function loadPeople() {
+    const hubId = decodeURIComponent(window.location.pathname.split("/")[2])
+    if (peopleHub !== hubId) {
+      peopleHub = hubId
+      peoplePromise = api.getPeople({ hubId }).catch((error) => {
+        // Badges fall back to initials and "?" for [user:] tags.
+        console.warn("[Amplience Helper] Couldn't load org members", error)
+        return { viewerId: "", members: new Map() }
+      })
+    }
+    return peoplePromise
+  }
+
+  // Each card's testid carries its flow's ID: workflow-card-<id>. Without it
+  // the badge still shows, but saving a new owner fails with a message.
+  function getFlowId(flow) {
+    const card = flow.querySelector('[data-testid^="workflow-card-"]')
+    return card ? card.dataset.testid.slice("workflow-card-".length) : ""
   }
 
   function isFlowCardElement(element) {
@@ -271,6 +301,10 @@
       return
     }
 
+    // Before the panel check: concurrent calls all wait here, then the first
+    // injects and the rest find #flow-filter and stop.
+    people = await loadPeople()
+
     const flowsPanel = document.querySelector(
       '[id^="mantine-"][id$="-panel-flows"]',
     )
@@ -448,55 +482,25 @@
 
     const selectedTags = new Set()
 
-    // Anything written as `#word` is treated as a tag, except things that are
-    // clearly not meant as one: plain numbers (#1, #36) and 3- or 6-digit hex
-    // colour codes (#fff, #0f0f0f). Those stay in the title/description as-is.
-    // 4- and 8-digit hex codes are deliberately not excluded, as too many real
-    // words fit that shape (#cafe, #face, #deadbeef).
-    const TAG_PATTERN = /#([\w-]+)/g
-    const NUMBER_PATTERN = /^\d+$/
-    const HEX_COLOUR_PATTERN = /^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
-
-    function isNotATag(tag) {
-      return NUMBER_PATTERN.test(tag) || HEX_COLOUR_PATTERN.test(tag)
-    }
-
-    function stripTag(match, tag) {
-      return isNotATag(tag) ? match : ""
-    }
+    // Author/tag parsing is shared with the new UI - see parseFlowText() in
+    // utils.js. Archiving is a classic-only feature, so it's handled here.
+    const ARCHIVED_PATTERN = /\s*\(Archived\)\s*/gi
 
     function parseFlowData(flowElement) {
-      const paragraphs = flowElement.querySelectorAll("p")
-      const titleParagraph = paragraphs[0]
-      const descriptionParagraph = paragraphs[1]
+      const [titleParagraph, descriptionParagraph] =
+        flowElement.querySelectorAll("p")
       if (!titleParagraph) return
 
-      const text = titleParagraph.textContent.trim()
-      const descriptionText = descriptionParagraph
-        ? descriptionParagraph.textContent.trim()
-        : ""
-      const isArchived = /\(Archived\)/i.test(text)
-      const authorMatch = text.match(/\[([^\]]{1,3})\]/)
-      const author = authorMatch ? authorMatch[1] : ""
-      const tags = [
-        ...text.matchAll(TAG_PATTERN),
-        ...descriptionText.matchAll(TAG_PATTERN),
-      ]
-        .map((m) => m[1])
-        .filter((tag) => !isNotATag(tag))
-        .filter((tag, index, allTags) => allTags.indexOf(tag) === index)
-      const title = text
-        .replace(/\s*\[[^\]]{1,3}\]\s*/, " ")
-        .replace(TAG_PATTERN, stripTag)
-        .replace(/\s*\(Archived\)\s*/gi, " ")
-        .replace(/\s{2,}/g, " ")
-        .trim()
-      const description = descriptionText
-        .replace(TAG_PATTERN, stripTag)
-        .replace(/\s{2,}/g, " ")
-        .trim()
+      const flowData = parseFlowText(
+        titleParagraph.textContent,
+        descriptionParagraph ? descriptionParagraph.textContent : "",
+      )
 
-      return { author, title, description, tags, isArchived }
+      return {
+        ...flowData,
+        title: flowData.title.replace(ARCHIVED_PATTERN, " ").trim(),
+        isArchived: /\(Archived\)/i.test(titleParagraph.textContent),
+      }
     }
 
     const MAX_PARSE_ATTEMPTS = 20
@@ -509,7 +513,7 @@
       }
 
       const { author, title, description, tags, isArchived } = flowData
-      const isMine = author && author === initials
+      const isMine = owners.isMine(flowData, people, initials)
 
       flow.dataset.flowAuthor = author
       flow.dataset.flowTags = tags.join("|")
@@ -525,20 +529,18 @@
       // isn't decorated.
       const stage = tagFlowCardParts(flow)
 
-      // Add a little circle badge with the author name
-      if (stage && author) {
-        const authorColor = createHexColorFromString(author, {
-          shade: "light",
-          threshold: 200,
-        })
-        const authorBadge = document.createElement("div")
-        authorBadge.className = "author-badge"
-        authorBadge.textContent = author
-        authorBadge.style.backgroundColor = authorColor
-        authorBadge.style.borderColor = isMine
-          ? "var(--mantine-primary-color-filled)"
-          : undefined
-        stage.appendChild(authorBadge)
+      // The owner badge, which opens the owner picker
+      if (stage) {
+        stage.appendChild(
+          owners.createOwnerBadge({
+            className: "author-badge",
+            flowId: getFlowId(flow),
+            flow: flowData,
+            people,
+            onChange: (updated) => redecorateFlow(flow, updated),
+            initials,
+          }),
+        )
       }
 
       // Append the tags
@@ -566,6 +568,20 @@
       if (descriptionP) {
         descriptionP.textContent = description
       }
+    }
+
+    // After an owner change: the app won't re-render the card (this module
+    // has already replaced its text), so put the saved label/description
+    // back in and decorate the card again.
+    function redecorateFlow(flow, { label, description }) {
+      flow.querySelectorAll(".author-badge, .tags").forEach((el) => el.remove())
+
+      const [titleP, descriptionP] = flow.querySelectorAll("p")
+      if (titleP) titleP.textContent = label
+      if (descriptionP) descriptionP.textContent = description
+
+      decorateFlow(flow)
+      applyFilters()
     }
 
     function redistributeArchivedFlows() {

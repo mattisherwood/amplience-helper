@@ -1,5 +1,11 @@
 # Style Patches Changelog
 
+## 2026-12-03 (extension v2.12.0)
+
+### Fixed
+
+- Tiny tweak to allow dynamic height on resource cards in the new UI.
+
 ## 2026-11-17 (extension v2.6.2)
 
 ### Changed

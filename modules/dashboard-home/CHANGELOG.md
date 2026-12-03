@@ -1,5 +1,11 @@
 # Dashboard Home Changelog
 
+## 2026-12-03 (extension v2.12.0)
+
+### Changed
+
+- Assigned content's Status filter lists only the statuses that have items for the current repository and assignee, each with its count (from a `workflow.state` facet on the same request; the API applies the other filters to those counts but not the status filter itself). The chosen status stays listed even if it drops to zero.
+
 ## 2026-11-30 (extension v2.8.0)
 
 ### Added

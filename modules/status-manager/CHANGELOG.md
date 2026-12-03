@@ -1,5 +1,17 @@
 # Status Manager Changelog
 
+## 2026-12-03 (extension v2.11.2)
+
+### Added
+
+- Archive button on the new UI's Settings > Workflow statuses page (`status-manager.settings.js`): a third action button on each row, cloned from the row's "Copy status ID" button, that renames the status to "<name> (Archived)" or back again via `PATCH /workflow-states/{id}`.
+- Rows of archived statuses get `data-archived` and are dimmed, except the colour preview badge.
+- Bridge: after a rename, invalidates the `WorkflowState` LIST tag on `restApi` so the table and the app's status pickers show the new name.
+
+### Changed
+
+- The token lookup and API helper moved from `status-manager.nextgen.js` into a shared `status-manager.api.js`.
+
 ## 2026-12-02 (extension v2.10.0)
 
 ### Added

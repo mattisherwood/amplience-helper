@@ -24,6 +24,19 @@
     path:nth-of-type(n + 3) {
       display: none;
     }
+
+    /* Allow dynamic height on resource-cards */
+    [data-testid="resource-card-actions"] {
+      height: 100%;
+    }
+
+    [data-testid="resource-card-shell"] {
+      height: 100%;
+
+      > [class*="_bottomSection_"] {
+        margin-top: 1rem;
+      }
+    }
   }
 
   /* Workbench pinned tabs (Flows, Runs, + our Webhook listeners): icon-only */

@@ -40,7 +40,7 @@ amplience-helper/
 │   ├── flows-filter/      # Workforce content-flow search/filter UI
 │   ├── functional-patches/ # Small behaviour fixes, each with its own sub-toggle (e.g. preview locale sync)
 │   ├── hotkeys/           # Keyboard shortcuts + ? help overlay
-│   ├── status-manager/    # Hides "(Archived)" statuses; adds the new UI editor's status picker
+│   ├── status-manager/    # Hides "(Archived)" statuses; new UI editor status picker + archive button
 │   ├── style-patches/     # Responsive/readability CSS overrides
 │   └── theming/           # Per-hub colour + dark mode
 ├── CHANGELOG.md           # User-focused, top-level
@@ -80,12 +80,12 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 **Manifest scoping.** Be tight with `matches` patterns. Only run scripts on the URLs they need. Currently:
 
 - Favicon swapper: `app.amplience.net/*` and `support.amplience.com/*`
-- Flows filter: `app.amplience.net/content-studio/*`
+- Flows filter: `app.amplience.net/content-studio/*` (`flows-filter.js` + `table-view.css`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`flows-filter.nextgen.js` + `.nextgen.css`: card owner badges and tags), both after the shared `utils.js`, `flows-filter.api.js` and `flows-filter.owners.js` + `.owners.css` (owner badge/picker); plus `flows-filter.bridge.js` on the new UI in the page's own `"world": "MAIN"` (only asks the app to refetch its flow list)
 - Flows migration: `app.amplience.net/content-studio/*` (`flows-migration.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`flows-migration.nextgen.js`), both after the shared `flows-migration.core.js`
 - Flows webhooks: `app.amplience.net/content-studio/*` (`flows-webhooks.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`flows-webhooks.nextgen.js` + `flows-webhooks.nextgen.css`), both after the shared `flows-webhooks.core.js` + `flows-webhooks.dialog.js` and `flows-webhooks.css`; plus `flows-webhooks.bridge.js` on the new UI in the page's own `"world": "MAIN"` (no extra permission; it only asks the app to refetch its webhook list)
 - Hotkeys: `app.amplience.net/content*` (`hotkeys.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`hotkeys.nextgen.js`)
 - Dashboard Home: `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`dashboard-home.host.js`, `.panels.js`, `.overview.js` and `dashboard-home.js` + CSS, plus `dashboard-home.guard.js` in the page's own `"world": "MAIN"` at `document_start`)
-- Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.nextgen.js` + `.nextgen.css` and `status-manager.bridge.js` in the page's own `"world": "MAIN"` on the new UI only (keeps the open editor's item version in step after a status change)
+- Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.api.js`, `status-manager.nextgen.js`, `status-manager.settings.js` + `.nextgen.css`, and `status-manager.bridge.js` in the page's own `"world": "MAIN"`, on the new UI only (editor status picker, archive button on Settings > Workflow statuses; the bridge keeps the open editor's item version in step and refreshes the app's status list)
 - Theming: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Style patches: `app.amplience.net/*` (per-area CSS under `/content/*`, `/media/*`, `/content-studio/*`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Functional patches: preview locale sync on `app.amplience.net/content/*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`preview-locale-sync.js`, one file with a small adapter per UI)
