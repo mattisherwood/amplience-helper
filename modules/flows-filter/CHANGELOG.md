@@ -1,5 +1,22 @@
 # Flows Filter Changelog
 
+## 2026-12-03 (extension v2.11.2)
+
+### Added
+
+- New UI (`nextgen` / `unifiedapp`) support, starting with card decoration only: `flows-filter.nextgen.js` + `.nextgen.css` add the author badge and tag chips to the grid-view flow cards on `/:org/flows/:hub`. Same `flowFilter` toggle. Filtering, My flows, archiving and the table view are still classic-only.
+- Cards are found by `data-testid="resource-card-shell"` and confirmed as flow cards by the `flow-actions:` testid on the "..." menu. React's title/description `<p>`s are never edited: each is hidden (`data-ah-flow-original`) and a cloned copy with the cleaned-up text is shown after it. Cards record the text they were decorated from (`data-ah-flow-source`) and are re-decorated if React changes it.
+
+### Changed
+
+- Author/tag parsing moved from `flows-filter.js` into `parseFlowText()` in `utils.js`, so both UIs share one implementation. Classic behaviour is unchanged; `(Archived)` handling stays in `flows-filter.js` as it's a classic-only feature.
+
+### Fixed
+
+- `createHexColorFromString()` with `shade: "light"` could produce channel values above 255, giving invalid 7- or 8-digit hex codes. Most author badges therefore fell back to the default background, and `Org` landed on a valid 8-digit (alpha) dark green by chance. Light shades now stay within `threshold`-255.
+
+---
+
 ## 2026-10-22 (extension v2.5.5)
 
 ### Changed

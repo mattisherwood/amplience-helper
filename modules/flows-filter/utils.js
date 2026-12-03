@@ -21,18 +21,75 @@ function createHexColorFromString(str, options = {}) {
 
   const hash = hashString(str)
 
+  // Light shades sit between the threshold and 255, so each channel stays a
+  // valid two-digit hex value.
+  const range = shade === "light" ? 256 - threshold : threshold || 255
+  const offset = shade === "light" ? threshold : 0
+
   const color = `#${[0, 1, 2]
     .map((i) =>
-      (
-        Math.floor((hash >> (i * 8)) % (threshold || 255)) +
-        (shade === "light" ? threshold : 0)
-      )
+      (Math.floor((hash >> (i * 8)) % range) + offset)
         .toString(16)
         .padStart(2, "0"),
     )
     .join("")}`
 
   return color
+}
+
+/*
+ * Flow naming convention, shared by the classic (flows-filter.js) and new UI
+ * (flows-filter.nextgen.js) flow lists:
+ *   - "[AB]" in the title is the author's initials ("[Org]" for shared flows)
+ *   - "#word" in the title or description is a tag
+ *
+ * Anything written as `#word` is treated as a tag, except things that are
+ * clearly not meant as one: plain numbers (#1, #36) and 3- or 6-digit hex
+ * colour codes (#fff, #0f0f0f). Those stay in the title/description as-is.
+ * 4- and 8-digit hex codes are deliberately not excluded, as too many real
+ * words fit that shape (#cafe, #face, #deadbeef).
+ */
+const FLOW_TAG_PATTERN = /#([\w-]+)/g
+const FLOW_AUTHOR_PATTERN = /\s*\[([^\]]{1,3})\]\s*/
+
+function isNotAFlowTag(tag) {
+  return /^\d+$/.test(tag) || /^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(tag)
+}
+
+function stripFlowTags(text) {
+  return text
+    .replace(FLOW_TAG_PATTERN, (match, tag) =>
+      isNotAFlowTag(tag) ? match : "",
+    )
+    .replace(/\s{2,}/g, " ")
+    .trim()
+}
+
+/**
+ * Splits a flow's title and description into author, tags and clean text.
+ * @param {string} titleText
+ * @param {string} [descriptionText]
+ * @returns {{author: string, title: string, description: string, tags: string[]}}
+ */
+function parseFlowText(titleText, descriptionText = "") {
+  const titleSource = titleText.trim()
+  const descriptionSource = descriptionText.trim()
+  const authorMatch = titleSource.match(FLOW_AUTHOR_PATTERN)
+
+  const tags = [
+    ...titleSource.matchAll(FLOW_TAG_PATTERN),
+    ...descriptionSource.matchAll(FLOW_TAG_PATTERN),
+  ]
+    .map((m) => m[1])
+    .filter((tag) => !isNotAFlowTag(tag))
+    .filter((tag, index, allTags) => allTags.indexOf(tag) === index)
+
+  return {
+    author: authorMatch ? authorMatch[1] : "",
+    title: stripFlowTags(titleSource.replace(FLOW_AUTHOR_PATTERN, " ")),
+    description: stripFlowTags(descriptionSource),
+    tags,
+  }
 }
 
 function getUsername() {

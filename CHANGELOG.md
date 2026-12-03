@@ -4,11 +4,13 @@
 
 ### Summary
 
-Archive and unarchive workflow statuses with one click in the new UI.
+Archive and unarchive workflow statuses with one click in the new UI, and author badges and tags on the new UI's flow cards.
 
 ### Module Highlights
 
 - Status Manager: On Settings > Workflow statuses in the new UI, each status now has an archive button next to Update and Copy status ID. It renames the status to "… (Archived)", or back again, so it drops out of (or returns to) the status pickers. Archived statuses are dimmed in the list.
+- Flows Filter: The new UI's flow cards now get the same author badge and tags as the classic UI. Author initials like `[MI]` (or `[Org]` for shared flows) move from the title into a round badge at the top-right of the card, and `#tags` move from the title and description into coloured tags. The filters themselves are still classic-only for now.
+- Flows Filter: Author badges now get their own colour per author in both UIs. Previously most showed the default pale blue (and `Org` happened to come out dark).
 
 ---
 
