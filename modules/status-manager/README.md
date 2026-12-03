@@ -6,7 +6,7 @@ Hides workflow statuses that have been retired from the status pickers in the CM
 
 Amplience doesn't let you delete a workflow status once it has been created, so duplicate or retired statuses stay in every status picker. Rename one so it ends in **"(Archived)"** (e.g. "New (Archived)") using Amplience's own status settings, and this module keeps it out of the pickers. Rename it back to bring it back.
 
-It also adds the status pill and picker to the new UI's content item editor, which doesn't have one yet.
+It also adds the status pill and picker to the new UI's content item editor, which doesn't have one yet, and an archive button to each status on the new UI's Settings > Workflow statuses page.
 
 ## Enable Or Disable
 
@@ -32,6 +32,10 @@ Content that already has an archived status keeps showing it on its status badge
 
 In the new UI's content item editor, a status pill appears in the header bar after the assignee avatar, as in the classic editor. Click it to pick a status (or "No status"); archived statuses aren't listed. The pill re-reads the status when you return to the editor or the browser tab, in case it was changed elsewhere. If you can't change statuses, the pill is shown but disabled.
 
+### Archive button on the workflow statuses settings page (new UI)
+
+On Settings > Workflow statuses in the new UI, each status row gets a third action button (an archive box) after Update and Copy status ID. Clicking it renames the status to "<name> (Archived)", or back to "<name>" if it's already archived. Archived rows are dimmed, apart from their colour preview.
+
 ## How It Works
 
 `status-manager.js` sets `data-amplience-status-manager="enabled"` on `<html>` and watches the page with a `MutationObserver`, because both apps render their status menus into a body-level portal only when opened (and the new UI fills in the options a moment later). On each change it tags archived options with `data-amplience-status-archived`, and `status-manager.css` hides tagged options while the module is enabled. Tagging is batched into a microtask, so it lands before the menu is painted.
@@ -52,13 +56,26 @@ Editor saves only send the body and version, so they never overwrite the status.
 
 Known limitation: the content list keeps showing the old status until it's reloaded (or the filters change). That's how the new UI's list treats any change made outside it (classic app, other users, API). Patching the list's cache was tried, but the list refetches from a search index that lags behind the change, so the old status came back.
 
+### Archive button on the workflow statuses settings page (new UI)
+
+`status-manager.settings.js` runs on `/<org>/content/<hub>/settings/workflow`. For each status row (`table[data-testid="table"] tr[data-testid^="row:"]`, where the test id is `row:<status id>`) it:
+
+- reads the name from the first cell's `.mantine-Text-root` and sets or clears `data-archived` on the row. The tag is always worked out from the name the table shows, so it follows the app's re-renders. `status-manager.nextgen.css` dims tagged rows' text, except the preview badge: `tr[data-archived] .mantine-Text-root:not(:is(.mantine-Badge-label .mantine-Text-root))`. (Not `data-amplience-status-archived`: `status-manager.css` hides anything with that.)
+- adds an archive button after the row's own buttons, by cloning its "Copy status ID" button (`[data-testid="table-cell:action:copy"]`) so it gets the app's own look, then swapping in Tabler's "archive" icon. The clone carries no React handlers, and its click doesn't bubble on to the row (which would open the status for editing).
+
+Clicking re-reads the status and renames it with the call the app's own status form makes: `PATCH /workflow-states/{id}` with `{ label, color }`. The row's tag flips straight away, then the script fires an `amplience-helper:workflow-states-changed` DOM event (no data) and the bridge invalidates the `WorkflowState` LIST tag on the `restApi` slice, as the app does after its own save. That refetches the status list, so the table, and every status picker in the app, shows the new name. (Status lists aren't search-indexed, so unlike the content list, the refetch is up to date.)
+
+`status-manager.api.js` holds the token lookup and API helper shared by the editor picker and this script (`globalThis.AmplienceStatusManagerApi`).
+
 ## Files
 
 - `status-manager.js`: Finds status picker options in both UIs, tags archived ones and handles the toggle
 - `status-manager.css`: Hides tagged options while the module is enabled
+- `status-manager.api.js`: Content Management API helper (signed-in user's token), shared by the two scripts below
 - `status-manager.nextgen.js`: The new UI editor's status pill and picker
-- `status-manager.nextgen.css`: Styles for the pill and picker
-- `status-manager.bridge.js`: Page-world bridge that keeps the open editor's copy of the item version in step after a status change
+- `status-manager.settings.js`: Archive button and archived-row tag on the new UI's workflow statuses settings page
+- `status-manager.nextgen.css`: Styles for the pill and picker, and the dimmed archived rows
+- `status-manager.bridge.js`: Page-world bridge that keeps the open editor's copy of the item version in step after a status change, and refreshes the app's status list after an archive toggle
 
 ## Development Notes
 
@@ -67,7 +84,8 @@ Known limitation: the content list keeps showing the old status until it's reloa
 3. Matching uses each option's full `textContent`. That's fine because the status name is always last (the classic menu's tick icon is a ligature that comes first).
 4. Filters are deliberately left alone, so you can still filter by an archived status to find content that needs moving off it.
 5. The editor picker's DOM dependencies are the two test ids above. If either changes, no pill is added. The bridge depends on the `contentEditor/nodeRenamed` action (verified 2026-12-02). If that changes, statuses still change, but Save in an editor that was already open may hit a version conflict until the page is reloaded.
-6. Once Amplience adds its own status picker to the new UI editor, retire `status-manager.nextgen.js`, its CSS and the bridge.
+6. Once Amplience adds its own status picker to the new UI editor, retire `status-manager.nextgen.js`, its CSS rules and the bridge's version sync. (The bridge's status-list refresh and `status-manager.api.js` stay while `status-manager.settings.js` needs them.)
+7. The settings page's DOM dependencies are the row test ids (`row:<id>`), the first cell's `.mantine-Text-root` and the `table-cell:action:copy` button. If they change, rows aren't tagged and no button is added. If the bridge can't find the store, the rename still happens but the table shows the old name until reloaded.
 
 ## Troubleshooting
 
@@ -77,6 +95,7 @@ Known limitation: the content list keeps showing the old status until it's reloa
 4. Open the picker and inspect an archived option. If it lacks `data-amplience-status-archived`, the picker's markup has probably changed; update the selector in `status-manager.js`.
 5. No pill in the new UI editor: check the header bar still has `[data-testid="content-editor:view"]` and `[data-testid="inline:assignee"]`, and look for `[Amplience Helper] status-manager` messages in the console.
 6. Save fails after changing the status in the new UI editor: look for "app store not found" in the console; the bridge's store lookup or the `contentEditor` slice has probably changed.
+7. Archive button missing on the workflow statuses page, or the table doesn't update after a click: check the row markup noted above and look for `[Amplience Helper] status-manager` messages in the console. A rename that fails leaves the button's tooltip as "Couldn't rename the status".
 
 ## Changelog
 

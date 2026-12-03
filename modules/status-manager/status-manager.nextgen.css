@@ -1,4 +1,5 @@
-/* Editor status pill and picker (new UI). Sized to match the app's own
+/* Editor status pill and picker, and archived rows on the workflow statuses
+   settings page (new UI). Sized to match the app's own
    status badges; colours come from Mantine's theme variables so dark mode
    follows along. */
 
@@ -82,5 +83,11 @@
     &[style*="background-color"] {
       border-color: transparent;
     }
+  }
+
+  /* Settings > Workflow statuses: dim archived rows (status-manager.settings.js
+     tags them), except the colour preview badge. */
+  tr[data-archived] .mantine-Text-root:not(:is(.mantine-Badge-label .mantine-Text-root)) {
+    opacity: 0.4;
   }
 }

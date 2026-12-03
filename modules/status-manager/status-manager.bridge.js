@@ -1,9 +1,16 @@
 // Status Manager - page-world bridge (new UI only)
 //
 // Runs in the page's own JavaScript world ("world": "MAIN" in manifest.json)
-// so it can reach the new UI's Redux store. Its one job: after
-// status-manager.nextgen.js changes an item's status, tell the open editor
-// the item's new version.
+// so it can reach the new UI's Redux store. It has two jobs:
+//
+//  1. After status-manager.nextgen.js changes an item's status, tell the
+//     open editor the item's new version (details below).
+//  2. After status-manager.settings.js renames a status, refresh the app's
+//     cached list of statuses, so the settings table and every status
+//     picker show the new name. It invalidates the `WorkflowState` LIST tag
+//     on the `restApi` slice, as the app's own status form does after a
+//     save. That event carries no data, so a page script firing it could do
+//     no more than cause a harmless refetch.
 //
 // Why (verified 2026-12-02): changing the status bumps the item's version.
 // An open editor keeps its own copy of the version in the store
@@ -30,6 +37,7 @@
   "use strict"
 
   const EVENT = "amplience-helper:content-item-version-changed"
+  const STATES_EVENT = "amplience-helper:workflow-states-changed"
   const MAX_FIBERS = 5000 // the store's Provider sits a few fibers from the root
 
   let store = null
@@ -81,6 +89,23 @@
 
     return null
   }
+
+  document.addEventListener(STATES_EVENT, () => {
+    const appStore = findStore()
+
+    if (!appStore) {
+      console.warn(
+        "[Amplience Helper] status-manager: app store not found, status list not refreshed",
+      )
+      return
+    }
+
+    // The same action api.util.invalidateTags([...]) creates.
+    appStore.dispatch({
+      type: "restApi/invalidateTags",
+      payload: [{ type: "WorkflowState", id: "LIST" }],
+    })
+  })
 
   document.addEventListener(EVENT, (event) => {
     let detail = null

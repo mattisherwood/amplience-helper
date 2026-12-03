@@ -1,5 +1,17 @@
 # Changelog
 
+## v2.11.2 - 2026-12-03
+
+### Summary
+
+Archive and unarchive workflow statuses with one click in the new UI.
+
+### Module Highlights
+
+- Status Manager: On Settings > Workflow statuses in the new UI, each status now has an archive button next to Update and Copy status ID. It renames the status to "… (Archived)", or back again, so it drops out of (or returns to) the status pickers. Archived statuses are dimmed in the list.
+
+---
+
 ## v2.11.1 - 2026-12-02
 
 ### Summary
