@@ -17,6 +17,7 @@
 
 ### Changed
 
+- Content preview toolbar, both UIs: controls wrap onto more rows in a narrow pane, and the dropdowns are pills. Replaces the classic UI's negative-margin rule on those buttons.
 - `style-patches.js` now reflects its sub-options from one key-to-attribute map (`SUB_OPTION_ATTRIBUTES`) instead of a function per sub-option.
 
 ### Fixed

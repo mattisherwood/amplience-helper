@@ -444,12 +444,52 @@
     box-shadow: 0 10px 10px -10px rgba(0, 0, 0, 0.1);
   }
 
-  am-visualization-options-menu .md-menu .md-button,
-  am-visualization-options-menu .md-menu md-checkbox,
-  am-visualization-options-menu md-menu .md-button,
-  am-visualization-options-menu md-menu md-checkbox {
-    margin-inline: -6px;
-    padding-inline: 6px;
+  /* Preview toolbar: the controls wrap onto more rows in a narrow pane    */
+  /* instead of truncating, and the dropdowns become pills. The pill takes */
+  /* Theming's hub tint when that's on. The !importants beat Amplience's   */
+  /* own (white hover background, checkbox margin).                        */
+  am-visualization-options-menu {
+    .am-visualization-options-menu,
+    .am-visualization-options-menu__toggles {
+      height: auto;
+    }
+
+    .am-visualization-options-menu__selection-section {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-block: 8px;
+      margin: 0 !important;
+    }
+
+    .am-visualization-options-menu {
+      .md-menu,
+      md-menu {
+        margin-left: 0;
+        padding-left: 0;
+        border: 0;
+
+        md-checkbox {
+          padding-inline: 0;
+        }
+
+        md-checkbox,
+        button {
+          width: auto;
+          margin-inline: 0 !important;
+          padding-inline: 8px;
+        }
+
+        button {
+          border-radius: 99rem;
+
+          &,
+          &:hover,
+          &:active {
+            background: var(--subtle-shade, #ecf1fc) !important;
+          }
+        }
+      }
+    }
   }
 
   md-checkbox .md-container {

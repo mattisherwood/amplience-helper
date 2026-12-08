@@ -98,6 +98,58 @@
     }
   }
 
+  /* Preview header: the controls wrap onto more rows in a narrow pane     */
+  /* instead of running under the buttons on the right, and the dropdowns  */
+  /* become pills. Targets the panel header beside the scaled viewport and */
+  /* its hashed `_leftSection_*` / `_rightSection_*` classes; if those     */
+  /* change, the native single row shows.                                  */
+  [data-testid="panel-layout"]:has([data-testid="scaled-viewport"])
+    > [class*="_header_"] {
+    flex-wrap: wrap;
+    height: auto;
+
+    /* Wraps whole onto its own row, then wraps within it if still too wide */
+    [class*="_leftSection_"] {
+      flex: 1 0 auto;
+      max-width: 100%;
+      height: auto;
+
+      > .mantine-Group-root {
+        flex-wrap: wrap;
+        height: auto;
+      }
+    }
+
+    [class*="_rightSection_"] {
+      margin-inline-start: auto;
+    }
+
+    /* The icon-only selects sit in the left 43px of a 52px slot (set      */
+    /* inline), so 8px of padding on the left centres them in the pill     */
+    .mantine-Select-root {
+      box-sizing: content-box;
+      padding-inline-start: 8px;
+      border-radius: 99rem;
+      background: var(--mantine-color-primary-light);
+
+      &:hover {
+        background: var(--mantine-color-primary-light-hover);
+      }
+    }
+
+    .mantine-Checkbox-root {
+      + .mantine-Select-root {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+
+      &[data-checked="true"] + .mantine-Select-root {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+  }
+
   /* Hover effect for sortable table headers */
   thead th.amplience-TableThSortable-root:hover {
     background: var(--mantine-color-primary-2);
@@ -298,8 +350,7 @@
         0 0 0 var(--amp-bezel) #222,
         calc(var(--amp-bevel) * -1) calc(var(--amp-bevel) * -1) 0
           var(--amp-bezel) rgb(255 255 255 / 0.5),
-        var(--amp-bevel) var(--amp-bevel) 0 var(--amp-bezel)
-          rgb(0 0 0 / 0.5),
+        var(--amp-bevel) var(--amp-bevel) 0 var(--amp-bezel) rgb(0 0 0 / 0.5),
         1cqmin 2cqmin 2cqmin var(--amp-bezel) rgb(0 0 0 / 0.35);
     }
   }
@@ -330,8 +381,8 @@
         height: 3cqmin;
         border-radius: 0 0 3cqmin 3cqmin / 0 0 2.5cqmin 2.5cqmin;
         background:
-          linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.25)) center top /
-            16% 35% no-repeat,
+          linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.25)) center top / 16%
+            35% no-repeat,
           linear-gradient(#d1d5db, #9ca3af);
         box-shadow: 1cqmin 2cqmin 2cqmin rgb(0 0 0 / 0.35);
       }

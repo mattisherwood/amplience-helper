@@ -15,6 +15,7 @@ Flows now have proper owners, in both the classic and new UIs: pick a person fro
 - Style Patches: Localised fields in the content item editor (both UIs) are much more compact. Each locale's badge now sits beside its input, instead of the field's title being repeated above every locale. On by default; to turn it off, untick "Compact localised fields" under "Enable Styles Patches" on the options page.
 - Style Patches: Want localised fields even tighter? Tick "Stack localised fields" (under "Compact localised fields" on the options page) to show just the first locale, with the others stacked behind it. Hover over it, or tab into it, to expand them all. Off by default.
 - Style Patches: In the content preview (both UIs), ticking Scale now draws a phone, tablet, laptop or desktop monitor around the preview (picked from the preview device's size), so it's obvious you're looking at a scaled-down device. On by default; to turn it off, untick "Device frames on scaled previews" under "Enable Styles Patches" on the options page.
+- Style Patches: The content preview's dropdowns (visualisation, locale, device) now wrap onto a second row when the preview pane is narrow, instead of being cut off, and are shown as pills.
 - Status Manager: In the new UI's content item editor, opening a child item from the Navigator now shows that item's status pill and picker too. Before, it only appeared on the item you first opened.
 
 ### Migration Notes
