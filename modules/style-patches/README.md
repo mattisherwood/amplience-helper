@@ -23,6 +23,8 @@ Despite the name, this module now covers UI patches generally, not only CSS:
 - New UI flow editor: gives the icon bar's **Runs** tab the `player-track-next` icon used for Runs everywhere else, instead of the Version History (`history`) icon it ships with. Done in CSS by overriding the SVG's path data with the `d` property, so the icon keeps its native size, stroke, colour and states; scoped to `[data-testid="icon-bar-tab-runs"] svg.tabler-icon-history` so it retires itself if Amplience fixes the icon
 - New UI flows workbench: the pinned tabs (e.g. root Content, Flows, Runs etc.) shrink to just their icon when other tabs are open, and the label slides open on hover or keyboard focus. Pure CSS on the hashed `_pinnedTabs_*` / `_tabMain_*` / `_tabTitle_*` classes (matched by prefix), so if they change the full labels simply show again. The buttons keep their `aria-label`, so screen readers still get the name. Has its own sub-toggle, **Show pinned tabs as icons** (`pinnedTabsIconsEnabled`, default on, options page only), which `style-patches.js` reflects as `data-amplience-pinned-tabs-icons="enabled"` on `<html>`; the CSS needs both that and the Style Patches attribute
 
+- Content item editor, both UIs: **compact localised fields**. A field-level localised field natively repeats its title (and description) above every locale's input. This puts each locale's badge in a column beside its input instead and hides the repeated title and description visually; they stay in the label so screen readers still announce e.g. "Caption en-US", and a character count stays visible under its input. The badge column uses CSS subgrid (`max-content` wide), so the inputs line up whatever the locale labels are. Only rows that are a `.mantine-InputWrapper-root` (text, textarea, number, select…) go side by side; other field types keep the full width. Has its own sub-toggle, **Compact localised fields** (`compactLocalisedFieldsEnabled`, default on, options page only), reflected as `data-amplience-compact-localised-fields="enabled"` on `<html>`. Lives in `style-patches.content-form.css`
+
 ### Flow tab URL persistence
 
 Amplience's flow tab bar is inconsistently routed. Verified against the live app:
@@ -72,6 +74,7 @@ Either module can be toggled off independently without breaking the other.
 
 - `style-patches.js`: Settings, the gating data attribute, and flow tab URL persistence. (The switcheroo Workforce link was removed in v2.5.1, since the core product now includes it.)
 - `style-patches.home.css` / `.account.css` / `.cms.css` / `.dam.css` / `.wf.css`: Style overrides split by product area, loaded per-area from the manifest (`.cms.css` was `.dc.css` before v2.5.1)
+- `style-patches.content-form.css`: Style overrides for the content item editor's form. The same React/Mantine form renders in the classic UI (in an iframe on `content-form.extensions.content.amplience.net`) and in the new UI, so this file is loaded in both. Selectors use `data-testid`s and `mantine-*` classes, as the hashed classes differ between builds
 - `style-patches.nextgen.css`: Style overrides for the next-gen UI at `nextgen.amplience.net` and `unifiedapp.amplience.net`. It's a separate React/Mantine app, so the legacy `am-*` selectors in the other files don't apply there
 
 ## Development Notes

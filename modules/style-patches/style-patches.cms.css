@@ -515,10 +515,16 @@
   .input__title-section,
   .amplience-description {
     padding: 0;
+    gap: var(--mantine-spacing-xs, 0.5rem);
 
     > span {
       margin-right: 0;
       line-height: 1.2;
+    }
+
+    .amplience-Title-text {
+      display: flex;
+      align-items: center;
     }
   }
 

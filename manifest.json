@@ -174,7 +174,10 @@
         "https://nextgen.amplience.net/*",
         "https://unifiedapp.amplience.net/*"
       ],
-      "css": ["modules/style-patches/style-patches.nextgen.css"],
+      "css": [
+        "modules/style-patches/style-patches.nextgen.css",
+        "modules/style-patches/style-patches.content-form.css"
+      ],
       "js": ["modules/style-patches/style-patches.js"],
       "run_at": "document_idle"
     },
@@ -203,7 +206,10 @@
     },
     {
       "matches": ["https://content-form.extensions.content.amplience.net/*"],
-      "css": ["modules/style-patches/style-patches.cms.css"],
+      "css": [
+        "modules/style-patches/style-patches.cms.css",
+        "modules/style-patches/style-patches.content-form.css"
+      ],
       "js": ["modules/style-patches/style-patches.js"],
       "run_at": "document_idle",
       "all_frames": true

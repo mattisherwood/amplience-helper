@@ -2,6 +2,17 @@
 
 ## 2026-12-03 (extension v2.12.0)
 
+### Added
+
+- **Compact localised fields** sub-option on the options page (`compactLocalisedFieldsEnabled`, default on), shown only while Style Patches is on and reflected as `data-amplience-compact-localised-fields` on `<html>`.
+  - Content item editor, both UIs: in a field-level localised field, each locale's badge moves into a column to the left of its input, and the title and description that natively repeat above every locale are hidden visually (they stay in the label for screen readers). The badge column is sized by CSS subgrid to the widest badge, so the inputs line up. Each badge is baseline-aligned with its input's text, so it stays on the first line of a multi-line textarea. A character count stays visible, right-aligned under its input.
+  - Only locale rows that are a plain Mantine input (`.mantine-InputWrapper-root`: text, textarea, number, select…) go side by side; any other kind of field keeps spanning the full width.
+- New `style-patches.content-form.css`, loaded both on `content-form.extensions.content.amplience.net` (the classic UI's content form iframe) and on the new UI, since the same Mantine form renders in both.
+
+### Changed
+
+- `style-patches.js` now reflects its sub-options from one key-to-attribute map (`SUB_OPTION_ATTRIBUTES`) instead of a function per sub-option.
+
 ### Fixed
 
 - Tiny tweak to allow dynamic height on resource cards in the new UI.
