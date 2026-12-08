@@ -4,6 +4,9 @@
   const DEFAULT_SETTINGS = {
     stylesEnabled: true,
     pinnedTabsIconsEnabled: true,
+    compactLocalisedFieldsEnabled: true,
+    stackLocalisedFieldsEnabled: false,
+    previewDeviceFramesEnabled: true,
   }
 
   let patchObserver = null
@@ -322,24 +325,37 @@
     stopPatchObserver()
   }
 
-  // Sub-option of Style Patches: icon-only pinned workbench tabs (new UI).
-  // Its CSS sits inside the style-patches scope, so it only takes effect
+  // Sub-options of Style Patches, each reflected as an attribute on <html>.
+  // Their CSS sits inside the style-patches scope, so they only take effect
   // while Style Patches is on too.
-  function applyPinnedTabsIconsSetting(enabled) {
+  //   pinnedTabsIconsEnabled         icon-only pinned workbench tabs (new UI)
+  //   compactLocalisedFieldsEnabled  locale badge beside each localised input
+  //   stackLocalisedFieldsEnabled    other locales stacked behind the first
+  //   previewDeviceFramesEnabled     device frame around a scaled preview
+  const SUB_OPTION_ATTRIBUTES = {
+    pinnedTabsIconsEnabled: "data-amplience-pinned-tabs-icons",
+    compactLocalisedFieldsEnabled: "data-amplience-compact-localised-fields",
+    stackLocalisedFieldsEnabled: "data-amplience-stack-localised-fields",
+    previewDeviceFramesEnabled: "data-amplience-preview-device-frames",
+  }
+
+  function applySubOptionSetting(key, enabled) {
+    const attribute = SUB_OPTION_ATTRIBUTES[key]
+
     if (enabled) {
-      document.documentElement.setAttribute(
-        "data-amplience-pinned-tabs-icons",
-        "enabled",
-      )
+      document.documentElement.setAttribute(attribute, "enabled")
       return
     }
 
-    document.documentElement.removeAttribute("data-amplience-pinned-tabs-icons")
+    document.documentElement.removeAttribute(attribute)
   }
 
   chrome.storage.sync.get(DEFAULT_SETTINGS, (settings) => {
     applyStylesSetting(settings.stylesEnabled)
-    applyPinnedTabsIconsSetting(settings.pinnedTabsIconsEnabled)
+
+    Object.keys(SUB_OPTION_ATTRIBUTES).forEach((key) => {
+      applySubOptionSetting(key, settings[key])
+    })
   })
 
   chrome.storage.onChanged.addListener((changes, area) => {
@@ -351,10 +367,10 @@
       applyStylesSetting(Boolean(changes.stylesEnabled.newValue))
     }
 
-    if (changes.pinnedTabsIconsEnabled) {
-      applyPinnedTabsIconsSetting(
-        Boolean(changes.pinnedTabsIconsEnabled.newValue),
-      )
-    }
+    Object.keys(SUB_OPTION_ATTRIBUTES).forEach((key) => {
+      if (changes[key]) {
+        applySubOptionSetting(key, Boolean(changes[key].newValue))
+      }
+    })
   })
 })()

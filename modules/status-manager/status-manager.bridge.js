@@ -1,11 +1,21 @@
 // Status Manager - page-world bridge (new UI only)
 //
 // Runs in the page's own JavaScript world ("world": "MAIN" in manifest.json)
-// so it can reach the new UI's Redux store. Its one job: after
-// status-manager.nextgen.js changes an item's status, tell the open editor
-// the item's new version.
+// so it can reach the new UI's Redux store. It has three jobs:
 //
-// Why (verified 2026-12-02): changing the status bumps the item's version.
+//  1. After status-manager.nextgen.js changes an item's status, tell the
+//     open editor the item's new version (details below).
+//  2. After status-manager.settings.js renames a status, refresh the app's
+//     cached list of statuses, so the settings table and every status
+//     picker show the new name. It invalidates the `WorkflowState` LIST tag
+//     on the `restApi` slice, as the app's own status form does after a
+//     save. That event carries no data, so a page script firing it could do
+//     no more than cause a harmless refetch.
+//  3. Tell status-manager.nextgen.js which item the editor is showing, as
+//     drilling into a child item doesn't put the child's id in the URL.
+//     It only reads the store, and only ever answers with an item id.
+//
+// Job 1, why (verified 2026-12-02): changing the status bumps the item's version.
 // An open editor keeps its own copy of the version in the store
 // (contentEditor.sessions[...].nodes[id].latest.version) and saves with it,
 // so without this the next Save would fail with a version conflict. The app
@@ -30,6 +40,12 @@
   "use strict"
 
   const EVENT = "amplience-helper:content-item-version-changed"
+  const STATES_EVENT = "amplience-helper:workflow-states-changed"
+  const EDITOR_ITEM_EVENT = "amplience-helper:editor-item-request"
+  const EDITOR_ITEM_ATTRIBUTE = "data-amplience-editor-item"
+  // The top-level item of the open editor: .../content-items/<id> or
+  // .../content-items/editor:<id>~0 (after drilling into a child item).
+  const EDITOR_ROOT_PATTERN = /\/content-items\/(?:editor:)?([0-9a-f-]{36})/i
   const MAX_FIBERS = 5000 // the store's Provider sits a few fibers from the root
 
   let store = null
@@ -81,6 +97,50 @@
 
     return null
   }
+
+  // Which item the editor is showing. Drilling into a child item keeps the
+  // top-level item's id in the URL; the child shown is the editor tab's
+  // `editorSelectedNode` (contentItemsWorkbench.tabs.entities["editor:<id>"]
+  // .state, verified 2026-12-04). The answer is left on <html> for
+  // status-manager.nextgen.js, which fires this event and reads it straight
+  // back (events are handled synchronously, across worlds). If the store
+  // can't be read, no answer is left and the URL's item is used.
+  document.addEventListener(EDITOR_ITEM_EVENT, () => {
+    const match = window.location.pathname.match(EDITOR_ROOT_PATTERN)
+    const appStore = match ? findStore() : null
+    let itemId = null
+
+    try {
+      const tabs = appStore && appStore.getState().contentItemsWorkbench.tabs
+      const tab = tabs && tabs.entities["editor:" + match[1]]
+      itemId = (tab && tab.state && tab.state.editorSelectedNode) || null
+    } catch (error) {
+      itemId = null
+    }
+
+    if (itemId) {
+      document.documentElement.setAttribute(EDITOR_ITEM_ATTRIBUTE, itemId)
+    } else {
+      document.documentElement.removeAttribute(EDITOR_ITEM_ATTRIBUTE)
+    }
+  })
+
+  document.addEventListener(STATES_EVENT, () => {
+    const appStore = findStore()
+
+    if (!appStore) {
+      console.warn(
+        "[Amplience Helper] status-manager: app store not found, status list not refreshed",
+      )
+      return
+    }
+
+    // The same action api.util.invalidateTags([...]) creates.
+    appStore.dispatch({
+      type: "restApi/invalidateTags",
+      payload: [{ type: "WorkflowState", id: "LIST" }],
+    })
+  })
 
   document.addEventListener(EVENT, (event) => {
     let detail = null

@@ -444,12 +444,52 @@
     box-shadow: 0 10px 10px -10px rgba(0, 0, 0, 0.1);
   }
 
-  am-visualization-options-menu .md-menu .md-button,
-  am-visualization-options-menu .md-menu md-checkbox,
-  am-visualization-options-menu md-menu .md-button,
-  am-visualization-options-menu md-menu md-checkbox {
-    margin-inline: -6px;
-    padding-inline: 6px;
+  /* Preview toolbar: the controls wrap onto more rows in a narrow pane    */
+  /* instead of truncating, and the dropdowns become pills. The pill takes */
+  /* Theming's hub tint when that's on. The !importants beat Amplience's   */
+  /* own (white hover background, checkbox margin).                        */
+  am-visualization-options-menu {
+    .am-visualization-options-menu,
+    .am-visualization-options-menu__toggles {
+      height: auto;
+    }
+
+    .am-visualization-options-menu__selection-section {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-block: 8px;
+      margin: 0 !important;
+    }
+
+    .am-visualization-options-menu {
+      .md-menu,
+      md-menu {
+        margin-left: 0;
+        padding-left: 0;
+        border: 0;
+
+        md-checkbox {
+          padding-inline: 0;
+        }
+
+        md-checkbox,
+        button {
+          width: auto;
+          margin-inline: 0 !important;
+          padding-inline: 8px;
+        }
+
+        button {
+          border-radius: 99rem;
+
+          &,
+          &:hover,
+          &:active {
+            background: var(--subtle-shade, #ecf1fc) !important;
+          }
+        }
+      }
+    }
   }
 
   md-checkbox .md-container {
@@ -515,10 +555,16 @@
   .input__title-section,
   .amplience-description {
     padding: 0;
+    gap: var(--mantine-spacing-xs, 0.5rem);
 
     > span {
       margin-right: 0;
       line-height: 1.2;
+    }
+
+    .amplience-Title-text {
+      display: flex;
+      align-items: center;
     }
   }
 
@@ -789,6 +835,178 @@
 
       > .am-dev-landing-page-section__container {
         margin: 0;
+      }
+    }
+  }
+}
+
+/* Preview device frames (classic UI): as in style-patches.nextgen.css.   */
+/* Targets: `.am-visualization-render-area__iframe-container` while it    */
+/* has the device preset inline (`min-width: <n>px`), only set while      */
+/* Scale is ticked. Not its `scale(...)`: the app clears that while it    */
+/* measures, so padding keyed on it would never be measured.              */
+/* The frame is on the iframe; the laptop base and iMac chin/stand are    */
+/* the container's own pseudo-elements. Same breakpoints as the new UI.   */
+/* The app fits the preview inside the render area's padding.             */
+[data-amplience-style-patches="enabled"][data-amplience-preview-device-frames="enabled"] {
+  /* The pane around the render area: measured for the padding below */
+  :has(
+    > am-visualization-render-area
+      .am-visualization-render-area__iframe-container[style*="min-width"]
+  ) {
+    container: amp-preview-pane / size;
+  }
+
+  am-visualization-render-area:has(
+    .am-visualization-render-area__iframe-container[style*="min-width"]
+  ) {
+    padding: max(16px, 7cqmin);
+    /* Natively the scaled wrapper's px height stops the area shrinking */
+    min-height: 0;
+
+    .am-visualization-render-area__vis-container {
+      min-width: 0;
+      min-height: 0;
+    }
+
+    /* Both clip to the device's own box, which would hide the frame */
+    .am-visualization-render-area__vis-container,
+    .am-visualization-render-area__iframe-wrapper {
+      overflow: visible;
+    }
+  }
+
+  .am-visualization-render-area__iframe-container[style*="min-width"] {
+    container: amp-device / size;
+
+    /* The screen */
+    > iframe {
+      --amp-bezel: 4cqmin;
+      --amp-bevel: 0.4cqmin;
+
+      border-radius: 6cqmin;
+      /* Bezel, then a light top-left / dark bottom-right bevel, then a */
+      /* drop shadow. Shadows take no layout space.                     */
+      box-shadow:
+        0 0 0 var(--amp-bezel) #222,
+        calc(var(--amp-bevel) * -1) calc(var(--amp-bevel) * -1) 0
+          var(--amp-bezel) rgb(255 255 255 / 0.5),
+        var(--amp-bevel) var(--amp-bevel) 0 var(--amp-bezel) rgb(0 0 0 / 0.5),
+        1cqmin 2cqmin 2cqmin var(--amp-bezel) rgb(0 0 0 / 0.35);
+    }
+  }
+
+  @container amp-device (min-width: 600px) and (min-height: 600px) {
+    .am-visualization-render-area__iframe-container[style*="min-width"]
+      > iframe {
+      --amp-bezel: 3cqmin;
+
+      border-radius: 2cqmin;
+    }
+  }
+
+  @container amp-device (orientation: landscape) and (min-width: 1025px) {
+    .am-visualization-render-area__iframe-container[style*="min-width"] {
+      > iframe {
+        --amp-bezel: 2cqmin;
+
+        border-radius: 0.5cqmin;
+      }
+
+      /* Laptop base, with a notch for opening the lid */
+      &::after {
+        content: "";
+        position: absolute;
+        /* Clears the 2cqmin laptop bezel */
+        top: calc(100% + 2cqmin);
+        left: -6cqmin;
+        right: -6cqmin;
+        height: 3cqmin;
+        border-radius: 0 0 3cqmin 3cqmin / 0 0 2.5cqmin 2.5cqmin;
+        background:
+          linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.25)) center top / 16%
+            35% no-repeat,
+          linear-gradient(#d1d5db, #9ca3af);
+        box-shadow: 1cqmin 2cqmin 2cqmin rgb(0 0 0 / 0.35);
+      }
+    }
+  }
+
+  /* iMac, as in the new UI. The chin and stand sit on the unscaled         */
+  /* container, so they apply the iframe's shift and scale themselves.      */
+  /* Builds on the laptop rules above, which also match.                    */
+  @container amp-device (orientation: landscape) and (min-width: 1921px) {
+    .am-visualization-render-area__iframe-container[style*="min-width"] {
+      /* Set on the parts, not the container: it can't query itself */
+      > iframe,
+      &::before,
+      &::after {
+        /* Half of (bezel + chin + stand below) minus the bezel above */
+        --amp-imac-shift: -12.75cqh;
+        --amp-imac-scale: 1;
+      }
+
+      > iframe {
+        --amp-bezel: 1.5cqmin;
+
+        /* Square bottom corners: a spread shadow stays square where the   */
+        /* element's own radius is 0, so the bezel meets the chin squarely */
+        border-radius: 0.5cqmin 0.5cqmin 0 0;
+        translate: 0 var(--amp-imac-shift);
+        scale: var(--amp-imac-scale);
+        transform-origin: 50% 0;
+      }
+
+      /* Chin */
+      &::before {
+        content: "";
+        position: absolute;
+        top: calc(
+          var(--amp-imac-shift) + var(--amp-imac-scale) * (100cqh + 1.5cqmin)
+        );
+        left: calc(50cqw - var(--amp-imac-scale) * (50cqw + 1.5cqmin));
+        right: calc(50cqw - var(--amp-imac-scale) * (50cqw + 1.5cqmin));
+        height: calc(var(--amp-imac-scale) * 11cqh);
+        border-radius: 0 0 1cqmin 1cqmin;
+        background: linear-gradient(#e5e7eb, #c4c8ce);
+        box-shadow: 1cqmin 2cqmin 2cqmin rgb(0 0 0 / 0.35);
+        z-index: 1;
+      }
+
+      /* Stand: neck widening to a thin foot */
+      &::after {
+        top: calc(
+          var(--amp-imac-shift) + var(--amp-imac-scale) *
+            (100cqh + 1.5cqmin + 11cqh)
+        );
+        left: calc(50cqw - var(--amp-imac-scale) * 15cqw);
+        right: calc(50cqw - var(--amp-imac-scale) * 15cqw);
+        height: calc(var(--amp-imac-scale) * 14.5cqh);
+        border-radius: 0;
+        background: linear-gradient(#d1d5db, #9ca3af);
+        box-shadow: none;
+        clip-path: polygon(
+          15% 0,
+          85% 0,
+          90% 90%,
+          100% 90%,
+          100% 100%,
+          0 100%,
+          0 90%,
+          10% 90%
+        );
+      }
+    }
+
+    /* Wide pane: no room below, so shrink the screen into the box instead */
+    @container amp-preview-pane (min-aspect-ratio: 4/3) {
+      .am-visualization-render-area__iframe-container[style*="min-width"] {
+        > iframe,
+        &::before,
+        &::after {
+          --amp-imac-shift: 0px;
+          --amp-imac-scale: 0.78;
+        }
       }
     }
   }

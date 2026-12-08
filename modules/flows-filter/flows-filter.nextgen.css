@@ -1,0 +1,79 @@
+/*
+ * Flows Filter - new UI card decoration (see flows-filter.nextgen.js).
+ * Everything is scoped to the module's root attribute; turning the module
+ * off also removes the injected elements, restoring the stock cards.
+ */
+
+[data-flows-filter="enabled"] {
+  /* React's own title/description, replaced by a cleaned-up copy. */
+  [data-ah-flow-original] {
+    display: none !important;
+  }
+
+  /* Decorated flow card: anchor for the badge, room for it beside the title. */
+  [data-ah-flow-source] {
+    position: relative;
+
+    &:has(> .ah-flow-author-badge)
+      > .mantine-Stack-root
+      > .mantine-Group-root:first-child {
+      padding-right: 2.5rem;
+    }
+  }
+
+  .ah-flow-author-badge {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    min-width: 2rem;
+    padding: 0.3rem 0.5rem;
+    border: 2px solid var(--mantine-color-default-border, #d9dfe3);
+    border-radius: 99rem;
+    background: #ecf1fc;
+    color: var(--mantine-color-black, #000);
+    font: inherit;
+    font-size: var(--mantine-font-size-xs, 0.75rem);
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--mantine-color-dimmed, #868e96);
+    }
+
+    /* Flows owned by the signed-in user */
+    &.is-mine {
+      border-color: var(--mantine-primary-color-filled, #228be6);
+    }
+
+    /* "+" on cards without an owner: only shown on hover/focus */
+    &.is-empty {
+      border-style: dashed;
+      background: transparent;
+      color: var(--mantine-color-dimmed, #868e96);
+      opacity: 0;
+    }
+  }
+
+  [data-ah-flow-source]:hover .ah-flow-author-badge.is-empty,
+  [data-ah-flow-source]:focus-within .ah-flow-author-badge.is-empty {
+    opacity: 1;
+  }
+
+  .ah-flow-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .ah-flow-tag {
+    padding: 2px 8px;
+    border-radius: var(--mantine-radius-sm, 4px);
+    background: var(--mantine-color-gray-8);
+    color: var(--mantine-color-white, #fff);
+    font-size: var(--mantine-font-size-xs, 0.75rem);
+    line-height: 1.5;
+  }
+}

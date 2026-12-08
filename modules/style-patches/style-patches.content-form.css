@@ -1,0 +1,205 @@
+/* ============== CONTENT FORM ============== */
+/* The content item editor's form. The same React/Mantine form renders in  */
+/* both UIs: in the classic UI it sits in an iframe on                      */
+/* content-form.extensions.content.amplience.net, and in the new UI it's    */
+/* part of the page. So this file is loaded in both, from the manifest.     */
+/* Mantine's hashed classes (_6t8w05…) differ between builds, so these      */
+/* rules stick to data-testids and the stable `mantine-*` class names.      */
+
+[data-amplience-style-patches="enabled"] {
+  /* Compact localised fields                                               */
+  /* Natively, a field-level localised field repeats its title above every  */
+  /* locale's input ("Caption [en-US]", "Caption [fr-FR]", …), stacked with */
+  /* a wide gap. This puts each locale's badge in a column to the left of   */
+  /* its input, and hides the repeated title and description, which the    */
+  /* panel header already shows. The badge column is as wide as the widest  */
+  /* badge (CSS subgrid), so the inputs all line up.                        */
+  /* Has its own sub-toggle ("Compact localised fields"), so it also needs  */
+  /* data-amplience-compact-localised-fields="enabled", set by              */
+  /* style-patches.js.                                                      */
+  /* Targets: the localised-value panel (stable data-testid) and, inside    */
+  /* it, the Mantine SimpleGrid of one InputWrapper per locale. Only rows   */
+  /* that are a plain Mantine input (text, textarea, number, select…) are   */
+  /* laid out side by side; any other kind of field spans the full width    */
+  /* as before. If the testid or Mantine classes change, nothing matches    */
+  /* and the native stacked layout shows.                                   */
+  &[data-amplience-compact-localised-fields="enabled"]
+    [data-testid="content-form:localized-value"]
+    > div
+    > div
+    > .mantine-SimpleGrid-root:has(> div > .mantine-InputWrapper-root) {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--mantine-spacing-sm, 0.75rem) var(--mantine-spacing-xs, 0.5rem);
+
+    > div {
+      grid-column: 1 / -1;
+    }
+
+    /* Pass the two columns down to each locale's label and input */
+    > div:has(> .mantine-InputWrapper-root),
+    > div > .mantine-InputWrapper-root {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      row-gap: calc(var(--mantine-spacing-xs, 0.625rem) / 2);
+    }
+
+    > div > .mantine-InputWrapper-root {
+      /* Line the badge's text up with the input's (first) line of text.   */
+      /* Unlike centring, this also keeps the badge on the first line of a */
+      /* multi-line textarea, and needs no input height: --input-height-sm */
+      /* is 32px in the new UI's theme while its inputs are 36px.          */
+      align-items: baseline;
+
+      /* Input, description and error all go in the right-hand column, */
+      /* input first (order drives grid auto-placement)                */
+      > * {
+        grid-column: 2;
+      }
+
+      > .mantine-InputWrapper-description {
+        order: 1;
+
+        /* Keep a character count at the input's right edge, as natively */
+        .amplience-description {
+          justify-content: flex-end;
+        }
+      }
+
+      > .mantine-InputWrapper-error {
+        order: 2;
+      }
+
+      /* The locale badge */
+      > .mantine-InputWrapper-label {
+        grid-column: 1;
+        grid-row: 1;
+        display: flex;
+        align-items: center;
+        margin: 0;
+        padding: 0;
+      }
+
+      > .mantine-Input-wrapper {
+        margin-top: 0;
+      }
+    }
+
+    /* Hide the repeated title and description visually, but keep them in */
+    /* the DOM so the input's accessible name and description still read  */
+    /* e.g. "Caption en-US". A character count (data-testid="count") sits */
+    /* in the description too, and stays visible under its input.         */
+    > div
+      > .mantine-InputWrapper-root
+      > .mantine-InputWrapper-label
+      .amplience-Title-text,
+    > div
+      > .mantine-InputWrapper-root
+      > .mantine-InputWrapper-description
+      .amplience-description__text,
+    > div
+      > .mantine-InputWrapper-root
+      > .mantine-InputWrapper-description:not(:has([data-testid="count"])) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  /* Stacked localised fields                                               */
+  /* Goes further than compact localised fields (and needs it on too):      */
+  /* only the first locale's row shows, with the edges of a couple of       */
+  /* "cards" peeking out below it to hint that more are stacked behind.     */
+  /* Hovering over it, tabbing into it, or any locale failing validation    */
+  /* expands the rest below it.                                             */
+  /* The first row is the first locale in the hub's order: the form doesn't */
+  /* mark a default locale, so CSS can't pick one.                          */
+  /* Has its own sub-toggle ("Stack localised fields"), so it also needs    */
+  /* data-amplience-stack-localised-fields="enabled", set by                */
+  /* style-patches.js. Only kicks in with two or more locales showing.      */
+  /* The other rows stay in the DOM (height 0), so they're still reachable  */
+  /* by keyboard and screen readers; focusing one expands the stack.        */
+  /* Animates height to `auto` with interpolate-size (Chrome 129+). Without */
+  /* it, the rows still expand and collapse, just without the slide.        */
+  &[data-amplience-compact-localised-fields="enabled"][data-amplience-stack-localised-fields="enabled"]
+    [data-testid="content-form:localized-value"]
+    > div
+    > div
+    > .mantine-SimpleGrid-root:has(> div > .mantine-InputWrapper-root):has(
+      > div + div
+    ) {
+    /* Waits before expanding, so scrolling past doesn't open every stack, */
+    /* and before collapsing, so a brief slip off the field doesn't either */
+    --amplience-stack-delay: 0.3s;
+    interpolate-size: allow-keywords;
+    row-gap: 0;
+    padding-bottom: 0.5rem;
+    transition:
+      row-gap 0.2s ease-in-out var(--amplience-stack-delay),
+      padding 0.2s ease-in-out var(--amplience-stack-delay);
+
+    > div + div {
+      height: 0;
+      /* Clip (rather than hide) the rows as they slide, with room left */
+      /* for the inputs' focus rings                                   */
+      overflow: clip;
+      overflow-clip-margin: 0.25rem;
+      opacity: 0;
+      transition:
+        height 0.2s ease-in-out var(--amplience-stack-delay),
+        opacity 0.2s ease-in-out var(--amplience-stack-delay);
+    }
+
+    /* The card edges peeking out below the first input. One for two */
+    /* locales, two for three or more.                                */
+    > div:first-child .mantine-Input-wrapper {
+      position: relative;
+      isolation: isolate;
+
+      &::before,
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0 0.375rem -0.25rem;
+        z-index: -1;
+        border: 1px solid var(--input-bd, #d6dff8);
+        border-radius: var(--input-radius, 0.5rem);
+        background: var(--input-bg, #fff);
+        transition: opacity 0.2s ease-in-out var(--amplience-stack-delay);
+      }
+
+      &::after {
+        inset: 0 0.75rem -0.5rem;
+        z-index: -2;
+      }
+    }
+
+    &:not(:has(> div + div + div))
+      > div:first-child
+      .mantine-Input-wrapper::after {
+      display: none;
+    }
+
+    /* Expanded */
+    &:hover,
+    &:focus-within,
+    &:has([aria-invalid="true"]) {
+      --amplience-stack-delay: 0.15s;
+      row-gap: var(--mantine-spacing-sm, 0.75rem);
+      padding-bottom: 0;
+
+      > div + div {
+        height: auto;
+        opacity: 1;
+      }
+
+      > div:first-child .mantine-Input-wrapper::before,
+      > div:first-child .mantine-Input-wrapper::after {
+        opacity: 0;
+      }
+    }
+  }
+}

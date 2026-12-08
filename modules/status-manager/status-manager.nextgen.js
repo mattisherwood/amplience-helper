@@ -7,8 +7,7 @@
 // still shows it.
 //
 // Reads and writes go straight to the Content Management API with the
-// signed-in user's own token (same approach as Dashboard Home and Flows
-// Webhooks). A status change is the call the management SDK's
+// signed-in user's own token, via status-manager.api.js. A status change is the call the management SDK's
 // assignWorkflowState() makes: PATCH the item's `edit-workflow` link with
 // { version, state }.
 //
@@ -31,20 +30,23 @@
   const ARCHIVED_PATTERN = /\(archived\)\s*$/i
   const VERSION_EVENT = "amplience-helper:content-item-version-changed"
 
-  const IS_QA = /amplience-qa\.net$/.test(window.location.hostname)
-  const CONTENT_API =
-    (IS_QA ? "https://api.amplience-qa.net" : "https://api.amplience.net") +
-    "/v2/content"
-
   // Only the content item editor's header has the "Editor view" select, so
   // it's used to find the header bar. The pill goes after the slot holding
   // the assignee avatar. The content list stays mounted behind the editor
   // (with its own assignees), hence starting from the editor's select.
   const EDITOR_VIEW_SELECTOR = '[data-testid="content-editor:view"]'
   const ASSIGNEE_SELECTOR = '[data-testid="inline:assignee"]'
-  // Editor URLs are /<org>/content/<hub name>/content-items/<item id>.
+  // Editor URLs are /<org>/content/<hub name>/content-items/<item id>, or
+  // .../content-items/editor:<item id>~0 once you drill into a child item
+  // (the id is still the top-level item's).
   const EDITOR_PATH_PATTERN =
-    /\/content\/([^/]+)\/content-items\/([0-9a-f-]{36})(?:[/?#]|$)/i
+    /\/content\/([^/]+)\/content-items\/(?:editor:)?([0-9a-f-]{36})(?:[~/?#]|$)/i
+  const UUID_PATTERN = /^[0-9a-f-]{36}$/i
+  // Drilling into a child item swaps the editor to it without putting its id
+  // in the URL, so the bridge (page world) is asked which item is showing.
+  // The event is handled synchronously, and the answer is left on <html>.
+  const EDITOR_ITEM_EVENT = "amplience-helper:editor-item-request"
+  const EDITOR_ITEM_ATTRIBUTE = "data-amplience-editor-item"
 
   let enabled = false
   let observer = null
@@ -54,85 +56,9 @@
   let menu = null
   const statesByHub = new Map() // hub name -> Promise<states>
 
-  /* ------------------------------------------------------------------ token */
-
-  // Same approach as dashboard-home.host.js's getAccessToken, duplicated so
-  // the modules stay independent: skip expired entries, prefer the
-  // api.amplience.net audience, then take the one that expires last.
-  function getAccessToken() {
-    const now = Date.now() / 1000
-    let best = null
-
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-
-      if (!key || !key.startsWith("@@auth0spajs@@")) {
-        continue
-      }
-
-      try {
-        const entry = JSON.parse(localStorage.getItem(key))
-        const token = entry && entry.body && entry.body.access_token
-
-        if (!token) {
-          continue
-        }
-
-        const expiresAt =
-          typeof entry.expiresAt === "number" ? entry.expiresAt : Infinity
-
-        if (expiresAt <= now) {
-          continue
-        }
-
-        const candidate = {
-          token: token,
-          expiresAt: expiresAt,
-          api: key.indexOf("api.amplience.net") !== -1,
-        }
-
-        if (
-          !best ||
-          (candidate.api && !best.api) ||
-          (candidate.api === best.api && candidate.expiresAt > best.expiresAt)
-        ) {
-          best = candidate
-        }
-      } catch (error) {
-        // Ignore parse errors and keep looking
-      }
-    }
-
-    return best ? best.token : null
-  }
-
-  /* -------------------------------------------------------------------- API */
-
-  async function api(method, url, body) {
-    const token = getAccessToken()
-
-    if (!token) {
-      throw new Error("Not signed in")
-    }
-
-    const response = await fetch(
-      url.startsWith("https://") ? url : CONTENT_API + url,
-      {
-        method: method,
-        headers: Object.assign(
-          { Authorization: "Bearer " + token },
-          body === undefined ? {} : { "Content-Type": "application/json" },
-        ),
-        body: body === undefined ? undefined : JSON.stringify(body),
-      },
-    )
-
-    if (!response.ok) {
-      throw new Error(`${method} ${url} failed (${response.status})`)
-    }
-
-    return response.json()
-  }
+  // Content Management API helper, shared by the module's new-UI scripts
+  // (status-manager.api.js, listed first in manifest.json).
+  const api = globalThis.AmplienceStatusManagerApi.request
 
   function getItem(itemId) {
     return api("GET", "/content-items/" + encodeURIComponent(itemId))
@@ -406,11 +332,23 @@
 
   /* -------------------------------------------------------------- lifecycle */
 
+  // The item the editor is showing: the child item drilled into, if any
+  // (from the bridge), otherwise the item in the URL. A new, unsaved child
+  // has no item id yet, so it gets no pill.
+  function editorItemId(urlItemId) {
+    document.dispatchEvent(new CustomEvent(EDITOR_ITEM_EVENT))
+    const itemId =
+      document.documentElement.getAttribute(EDITOR_ITEM_ATTRIBUTE) || urlItemId
+
+    return UUID_PATTERN.test(itemId) ? itemId : null
+  }
+
   function sync() {
     syncQueued = false
 
     const match = window.location.pathname.match(EDITOR_PATH_PATTERN)
-    const slot = match && findAssigneeSlot()
+    const itemId = match && editorItemId(match[2])
+    const slot = itemId && findAssigneeSlot()
 
     if (!slot) {
       unmount()
@@ -419,7 +357,7 @@
 
     if (
       picker &&
-      picker.itemId === match[2] &&
+      picker.itemId === itemId &&
       picker.root.previousElementSibling === slot
     ) {
       // Same editor: re-read the status when coming back to it from another
@@ -429,7 +367,7 @@
       }
     } else {
       unmount()
-      mount(slot, decodeURIComponent(match[1]), match[2])
+      mount(slot, decodeURIComponent(match[1]), itemId)
     }
 
     lastHref = window.location.href

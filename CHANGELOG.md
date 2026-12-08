@@ -1,5 +1,43 @@
 # Changelog
 
+## v2.12.0 - 2026-12-03
+
+### Summary
+
+Flows now have proper owners, in both the classic and new UIs: pick a person from your organisation instead of relying on initials in the title. Plus a much more compact layout for localised fields in the content editor, and device frames around scaled previews.
+
+### Module Highlights
+
+- Flows Filter: Click the badge at the top-right of a flow card to choose its owner from the people in your organisation (or "Shared (Org)", or no owner). The owner is saved as a `[user:…]` tag at the end of the flow's description, which the extension hides and shows as the badge with that person's initials (hover for their full name). Your own flows get a highlighted border. Flows without an owner show a "+" badge when you hover over them.
+- Flows Filter: Choosing an owner also removes any old initials (e.g. `[MI]`) from the flow's title. Flows that still use initials keep showing them as before.
+- Flows Filter: "My flows" (classic UI) now goes by the flow's owner where one is set, so it no longer depends on initials that two people might share.
+- Dashboard Home: The Assigned content panel's Status filter now only lists statuses that have content for the chosen repository and assignee, with a count for each, so unused and archived statuses no longer clutter it.
+- Style Patches: Localised fields in the content item editor (both UIs) are much more compact. Each locale's badge now sits beside its input, instead of the field's title being repeated above every locale. On by default; to turn it off, untick "Compact localised fields" under "Enable Styles Patches" on the options page.
+- Style Patches: Want localised fields even tighter? Tick "Stack localised fields" (under "Compact localised fields" on the options page) to show just the first locale, with the others stacked behind it. Hover over it, or tab into it, to expand them all. Off by default.
+- Style Patches: In the content preview (both UIs), ticking Scale now draws a phone, tablet, laptop or desktop monitor around the preview (picked from the preview device's size), so it's obvious you're looking at a scaled-down device. On by default; to turn it off, untick "Device frames on scaled previews" under "Enable Styles Patches" on the options page.
+- Style Patches: The content preview's dropdowns (visualisation, locale, device) now wrap onto a second row when the preview pane is narrow, instead of being cut off, and are shown as pills.
+- Status Manager: In the new UI's content item editor, opening a child item from the Navigator now shows that item's status pill and picker too. Before, it only appeared on the item you first opened.
+
+### Migration Notes
+
+- Nothing to do. Existing initials keep working; switch a flow over whenever you like by clicking its badge.
+
+---
+
+## v2.11.2 - 2026-12-03
+
+### Summary
+
+Archive and unarchive workflow statuses with one click in the new UI, and author badges and tags on the new UI's flow cards.
+
+### Module Highlights
+
+- Status Manager: On Settings > Workflow statuses in the new UI, each status now has an archive button next to Update and Copy status ID. It renames the status to "… (Archived)", or back again, so it drops out of (or returns to) the status pickers. Archived statuses are dimmed in the list.
+- Flows Filter: The new UI's flow cards now get the same author badge and tags as the classic UI. Author initials like `[MI]` (or `[Org]` for shared flows) move from the title into a round badge at the top-right of the card, and `#tags` move from the title and description into coloured tags. The filters themselves are still classic-only for now.
+- Flows Filter: Author badges now get their own colour per author in both UIs. Previously most showed the default pale blue (and `Org` happened to come out dark).
+
+---
+
 ## v2.11.1 - 2026-12-02
 
 ### Summary
