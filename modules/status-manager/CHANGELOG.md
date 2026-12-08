@@ -1,5 +1,13 @@
 # Status Manager Changelog
 
+## 2026-12-04 (extension v2.12.0)
+
+### Fixed
+
+- The new UI editor's status pill now appears after drilling into a child item. Drilling down changes the URL to `.../content-items/editor:<top-level item id>~0`, which the URL pattern didn't match, and the child's own id isn't in the URL at all.
+  - `status-manager.nextgen.js` now accepts both URL forms, and asks the bridge which item is showing (`amplience-helper:editor-item-request` event; the answer is left in `data-amplience-editor-item` on `<html>`).
+  - `status-manager.bridge.js` answers from the editor tab's `editorSelectedNode` (`contentItemsWorkbench.tabs.entities["editor:<id>"].state`), falling back to the URL's item if the store can't be read.
+
 ## 2026-12-03 (extension v2.11.2)
 
 ### Added

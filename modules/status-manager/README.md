@@ -30,7 +30,7 @@ Content that already has an archived status keeps showing it on its status badge
 
 ### Editor status picker (new UI)
 
-In the new UI's content item editor, a status pill appears in the header bar after the assignee avatar, as in the classic editor. Click it to pick a status (or "No status"); archived statuses aren't listed. The pill re-reads the status when you return to the editor or the browser tab, in case it was changed elsewhere. If you can't change statuses, the pill is shown but disabled.
+In the new UI's content item editor, a status pill appears in the header bar after the assignee avatar, as in the classic editor. Click it to pick a status (or "No status"); archived statuses aren't listed. It follows you when you drill into a child item from the Navigator. The pill re-reads the status when you return to the editor or the browser tab, in case it was changed elsewhere. If you can't change statuses, the pill is shown but disabled.
 
 ### Archive button on the workflow statuses settings page (new UI)
 
@@ -47,6 +47,8 @@ Turning the module off removes the `<html>` attribute, stops the observer and cl
 ### Editor status picker (new UI)
 
 `status-manager.nextgen.js` watches for the editor's header bar (found from the editor-only `[data-testid="content-editor:view"]` select, then the `[data-testid="inline:assignee"]` slot in the same bar) and inserts its own pill and menu after the assignee. The pill's wrapper borrows the assignee slot's class so the spacing matches.
+
+The item comes from the URL (`.../content-items/<id>`), except after drilling into a child item from the Navigator: the editor then swaps to the child in the same tab, the URL becomes `.../content-items/editor:<top-level id>~0`, and the child's id isn't in it. So on each check the script fires an `amplience-helper:editor-item-request` DOM event; the bridge (page world) answers synchronously with the editor tab's `editorSelectedNode` (`contentItemsWorkbench.tabs.entities["editor:<id>"].state`, verified 2026-12-04), left in `data-amplience-editor-item` on `<html>`. If there's no answer, the URL's item is used. A new, unsaved child (no item id yet) gets no pill.
 
 Data comes from the Content Management API with the signed-in user's token (the same approach as Dashboard Home and Flows Webhooks): `GET /content-items/{id}`, then the hub (matched by the name in the editor URL, as Dashboard Home does, since items and repositories don't carry their hub's id) and `GET /hubs/{hubId}/workflow-states` (cached per hub). Changing the status re-reads the item for its current version and makes the call the management SDK's `assignWorkflowState()` makes: `PATCH` the item's `edit-workflow` link with `{ version, state }`.
 
@@ -93,7 +95,7 @@ Clicking re-reads the status and renames it with the call the app's own status f
 2. Check the status name really ends in "(Archived)".
 3. Inspect `<html>` and verify `data-amplience-status-manager="enabled"` is present.
 4. Open the picker and inspect an archived option. If it lacks `data-amplience-status-archived`, the picker's markup has probably changed; update the selector in `status-manager.js`.
-5. No pill in the new UI editor: check the header bar still has `[data-testid="content-editor:view"]` and `[data-testid="inline:assignee"]`, and look for `[Amplience Helper] status-manager` messages in the console.
+5. No pill in the new UI editor: check the header bar still has `[data-testid="content-editor:view"]` and `[data-testid="inline:assignee"]`, and look for `[Amplience Helper] status-manager` messages in the console. If the pill shows the top-level item's status after drilling into a child, check `<html>` gets `data-amplience-editor-item`; if not, the workbench's `editorSelectedNode` has probably moved.
 6. Save fails after changing the status in the new UI editor: look for "app store not found" in the console; the bridge's store lookup or the `contentEditor` slice has probably changed.
 7. Archive button missing on the workflow statuses page, or the table doesn't update after a click: check the row markup noted above and look for `[Amplience Helper] status-manager` messages in the console. A rename that fails leaves the button's tooltip as "Couldn't rename the status".
 
