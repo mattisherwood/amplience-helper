@@ -4,7 +4,7 @@
 
 ### Summary
 
-Flows now have proper owners, in both the classic and new UIs: pick a person from your organisation instead of relying on initials in the title. Plus a much more compact layout for localised fields in the content editor.
+Flows now have proper owners, in both the classic and new UIs: pick a person from your organisation instead of relying on initials in the title. Plus a much more compact layout for localised fields in the content editor, and device frames around scaled previews.
 
 ### Module Highlights
 
@@ -13,6 +13,7 @@ Flows now have proper owners, in both the classic and new UIs: pick a person fro
 - Flows Filter: "My flows" (classic UI) now goes by the flow's owner where one is set, so it no longer depends on initials that two people might share.
 - Dashboard Home: The Assigned content panel's Status filter now only lists statuses that have content for the chosen repository and assignee, with a count for each, so unused and archived statuses no longer clutter it.
 - Style Patches: Localised fields in the content item editor (both UIs) are much more compact. Each locale's badge now sits beside its input, instead of the field's title being repeated above every locale. On by default; to turn it off, untick "Compact localised fields" under "Enable Styles Patches" on the options page.
+- Style Patches: In the content preview (both UIs), ticking Scale now draws a phone, tablet, laptop or desktop monitor around the preview (picked from the preview device's size), so it's obvious you're looking at a scaled-down device. On by default; to turn it off, untick "Device frames on scaled previews" under "Enable Styles Patches" on the options page.
 - Status Manager: In the new UI's content item editor, opening a child item from the Navigator now shows that item's status pill and picker too. Before, it only appeared on the item you first opened.
 
 ### Migration Notes

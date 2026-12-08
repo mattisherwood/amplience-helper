@@ -25,6 +25,12 @@ Despite the name, this module now covers UI patches generally, not only CSS:
 
 - Content item editor, both UIs: **compact localised fields**. A field-level localised field natively repeats its title (and description) above every locale's input. This puts each locale's badge in a column beside its input instead and hides the repeated title and description visually; they stay in the label so screen readers still announce e.g. "Caption en-US", and a character count stays visible under its input. The badge column uses CSS subgrid (`max-content` wide), so the inputs line up whatever the locale labels are. Only rows that are a `.mantine-InputWrapper-root` (text, textarea, number, select…) go side by side; other field types keep the full width. Has its own sub-toggle, **Compact localised fields** (`compactLocalisedFieldsEnabled`, default on, options page only), reflected as `data-amplience-compact-localised-fields="enabled"` on `<html>`. Lives in `style-patches.content-form.css`
 
+- Content preview, both UIs: **device frames on scaled previews**. With **Scale** ticked, draws a phone, tablet, laptop or iMac-style monitor around the scaled preview, so it's obvious it's a device size. Pure CSS, in `style-patches.nextgen.css` (new UI) and `style-patches.cms.css` (classic UI). Has its own sub-toggle, **Device frames on scaled previews** (`previewDeviceFramesEnabled`, default on, options page only), reflected as `data-amplience-preview-device-frames="enabled"` on `<html>`.
+  - Scaled is detected by the `_scaler_*` child of `[data-testid="scaled-viewport"]` (new UI), or the device preset's inline `min-width` on `.am-visualization-render-area__iframe-container` (classic; not its `scale()`, which the app clears while measuring). If these change, the plain preview shows.
+  - Device sizes are per hub, so container queries on the device's own size pick the frame: landscape over 1920px is an iMac, landscape over 1024px a laptop, at least 600px both ways a tablet, anything else a phone. Bezels are `box-shadow`s in `cqmin`, so they scale with the device.
+  - The preview pane gets `padding: max(16px, 7cqmin)`; both apps fit the preview inside it, so the frame has room and the iframe keeps the device's exact width.
+  - The iMac's stand hangs below the screen with the whole monitor nudged up to stay centred; in panes wider than 4:3 the screen shrinks into the top 78% instead so the stand isn't clipped.
+
 ### Flow tab URL persistence
 
 Amplience's flow tab bar is inconsistently routed. Verified against the live app:

@@ -5,6 +5,7 @@
     stylesEnabled: true,
     pinnedTabsIconsEnabled: true,
     compactLocalisedFieldsEnabled: true,
+    previewDeviceFramesEnabled: true,
   }
 
   let patchObserver = null
@@ -328,9 +329,11 @@
   // while Style Patches is on too.
   //   pinnedTabsIconsEnabled         icon-only pinned workbench tabs (new UI)
   //   compactLocalisedFieldsEnabled  locale badge beside each localised input
+  //   previewDeviceFramesEnabled     device frame around a scaled preview
   const SUB_OPTION_ATTRIBUTES = {
     pinnedTabsIconsEnabled: "data-amplience-pinned-tabs-icons",
     compactLocalisedFieldsEnabled: "data-amplience-compact-localised-fields",
+    previewDeviceFramesEnabled: "data-amplience-preview-device-frames",
   }
 
   function applySubOptionSetting(key, enabled) {

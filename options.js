@@ -11,6 +11,7 @@
     stylesEnabled: true,
     pinnedTabsIconsEnabled: true,
     compactLocalisedFieldsEnabled: true,
+    previewDeviceFramesEnabled: true,
     functionalPatchesEnabled: true,
     previewLocaleSyncEnabled: true,
     enhancedNamingEnabled: true,
@@ -47,6 +48,12 @@
   )
   const compactLocalisedFieldsOption = document.getElementById(
     "compactLocalisedFieldsOption",
+  )
+  const previewDeviceFramesCheckbox = document.getElementById(
+    "previewDeviceFramesEnabled",
+  )
+  const previewDeviceFramesOption = document.getElementById(
+    "previewDeviceFramesOption",
   )
   const functionalPatchesCheckbox = document.getElementById(
     "functionalPatchesEnabled",
@@ -192,6 +199,8 @@
       compactLocalisedFieldsCheckbox.checked =
         settings.compactLocalisedFieldsEnabled
       compactLocalisedFieldsOption.hidden = !settings.stylesEnabled
+      previewDeviceFramesCheckbox.checked = settings.previewDeviceFramesEnabled
+      previewDeviceFramesOption.hidden = !settings.stylesEnabled
       functionalPatchesCheckbox.checked = settings.functionalPatchesEnabled
       previewLocaleSyncCheckbox.checked = settings.previewLocaleSyncEnabled
       previewLocaleSyncOption.hidden = !settings.functionalPatchesEnabled
@@ -218,6 +227,7 @@
         stylesEnabled: stylesCheckbox.checked,
         pinnedTabsIconsEnabled: pinnedTabsIconsCheckbox.checked,
         compactLocalisedFieldsEnabled: compactLocalisedFieldsCheckbox.checked,
+        previewDeviceFramesEnabled: previewDeviceFramesCheckbox.checked,
         functionalPatchesEnabled: functionalPatchesCheckbox.checked,
         previewLocaleSyncEnabled: previewLocaleSyncCheckbox.checked,
         enhancedNamingEnabled: enhancedNamingCheckbox.checked,
@@ -274,6 +284,7 @@
       stylesCheckbox.checked = Boolean(changes.stylesEnabled.newValue)
       pinnedTabsIconsOption.hidden = !changes.stylesEnabled.newValue
       compactLocalisedFieldsOption.hidden = !changes.stylesEnabled.newValue
+      previewDeviceFramesOption.hidden = !changes.stylesEnabled.newValue
     }
 
     if (changes.pinnedTabsIconsEnabled) {
@@ -285,6 +296,12 @@
     if (changes.compactLocalisedFieldsEnabled) {
       compactLocalisedFieldsCheckbox.checked = Boolean(
         changes.compactLocalisedFieldsEnabled.newValue,
+      )
+    }
+
+    if (changes.previewDeviceFramesEnabled) {
+      previewDeviceFramesCheckbox.checked = Boolean(
+        changes.previewDeviceFramesEnabled.newValue,
       )
     }
 
@@ -348,10 +365,12 @@
   stylesCheckbox.addEventListener("change", () => {
     pinnedTabsIconsOption.hidden = !stylesCheckbox.checked
     compactLocalisedFieldsOption.hidden = !stylesCheckbox.checked
+    previewDeviceFramesOption.hidden = !stylesCheckbox.checked
     saveSettings()
   })
   pinnedTabsIconsCheckbox.addEventListener("change", saveSettings)
   compactLocalisedFieldsCheckbox.addEventListener("change", saveSettings)
+  previewDeviceFramesCheckbox.addEventListener("change", saveSettings)
   functionalPatchesCheckbox.addEventListener("change", () => {
     previewLocaleSyncOption.hidden = !functionalPatchesCheckbox.checked
     saveSettings()
