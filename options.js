@@ -11,6 +11,7 @@
     stylesEnabled: true,
     pinnedTabsIconsEnabled: true,
     compactLocalisedFieldsEnabled: true,
+    stackLocalisedFieldsEnabled: false,
     previewDeviceFramesEnabled: true,
     functionalPatchesEnabled: true,
     previewLocaleSyncEnabled: true,
@@ -48,6 +49,12 @@
   )
   const compactLocalisedFieldsOption = document.getElementById(
     "compactLocalisedFieldsOption",
+  )
+  const stackLocalisedFieldsCheckbox = document.getElementById(
+    "stackLocalisedFieldsEnabled",
+  )
+  const stackLocalisedFieldsOption = document.getElementById(
+    "stackLocalisedFieldsOption",
   )
   const previewDeviceFramesCheckbox = document.getElementById(
     "previewDeviceFramesEnabled",
@@ -199,6 +206,8 @@
       compactLocalisedFieldsCheckbox.checked =
         settings.compactLocalisedFieldsEnabled
       compactLocalisedFieldsOption.hidden = !settings.stylesEnabled
+      stackLocalisedFieldsCheckbox.checked = settings.stackLocalisedFieldsEnabled
+      stackLocalisedFieldsOption.hidden = !settings.compactLocalisedFieldsEnabled
       previewDeviceFramesCheckbox.checked = settings.previewDeviceFramesEnabled
       previewDeviceFramesOption.hidden = !settings.stylesEnabled
       functionalPatchesCheckbox.checked = settings.functionalPatchesEnabled
@@ -227,6 +236,7 @@
         stylesEnabled: stylesCheckbox.checked,
         pinnedTabsIconsEnabled: pinnedTabsIconsCheckbox.checked,
         compactLocalisedFieldsEnabled: compactLocalisedFieldsCheckbox.checked,
+        stackLocalisedFieldsEnabled: stackLocalisedFieldsCheckbox.checked,
         previewDeviceFramesEnabled: previewDeviceFramesCheckbox.checked,
         functionalPatchesEnabled: functionalPatchesCheckbox.checked,
         previewLocaleSyncEnabled: previewLocaleSyncCheckbox.checked,
@@ -296,6 +306,14 @@
     if (changes.compactLocalisedFieldsEnabled) {
       compactLocalisedFieldsCheckbox.checked = Boolean(
         changes.compactLocalisedFieldsEnabled.newValue,
+      )
+      stackLocalisedFieldsOption.hidden =
+        !changes.compactLocalisedFieldsEnabled.newValue
+    }
+
+    if (changes.stackLocalisedFieldsEnabled) {
+      stackLocalisedFieldsCheckbox.checked = Boolean(
+        changes.stackLocalisedFieldsEnabled.newValue,
       )
     }
 
@@ -369,7 +387,11 @@
     saveSettings()
   })
   pinnedTabsIconsCheckbox.addEventListener("change", saveSettings)
-  compactLocalisedFieldsCheckbox.addEventListener("change", saveSettings)
+  compactLocalisedFieldsCheckbox.addEventListener("change", () => {
+    stackLocalisedFieldsOption.hidden = !compactLocalisedFieldsCheckbox.checked
+    saveSettings()
+  })
+  stackLocalisedFieldsCheckbox.addEventListener("change", saveSettings)
   previewDeviceFramesCheckbox.addEventListener("change", saveSettings)
   functionalPatchesCheckbox.addEventListener("change", () => {
     previewLocaleSyncOption.hidden = !functionalPatchesCheckbox.checked

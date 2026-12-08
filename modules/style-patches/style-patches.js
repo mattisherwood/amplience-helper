@@ -5,6 +5,7 @@
     stylesEnabled: true,
     pinnedTabsIconsEnabled: true,
     compactLocalisedFieldsEnabled: true,
+    stackLocalisedFieldsEnabled: false,
     previewDeviceFramesEnabled: true,
   }
 
@@ -329,10 +330,12 @@
   // while Style Patches is on too.
   //   pinnedTabsIconsEnabled         icon-only pinned workbench tabs (new UI)
   //   compactLocalisedFieldsEnabled  locale badge beside each localised input
+  //   stackLocalisedFieldsEnabled    other locales stacked behind the first
   //   previewDeviceFramesEnabled     device frame around a scaled preview
   const SUB_OPTION_ATTRIBUTES = {
     pinnedTabsIconsEnabled: "data-amplience-pinned-tabs-icons",
     compactLocalisedFieldsEnabled: "data-amplience-compact-localised-fields",
+    stackLocalisedFieldsEnabled: "data-amplience-stack-localised-fields",
     previewDeviceFramesEnabled: "data-amplience-preview-device-frames",
   }
 

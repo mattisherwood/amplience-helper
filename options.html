@@ -263,6 +263,17 @@
             <p class="description">
                 In the content item editor (both UIs), shows each locale of a localised field as a badge beside its input, instead of repeating the field's title above every one, so they take up much less space.
             </p>
+
+            <div class="sub-option" id="stackLocalisedFieldsOption" hidden>
+                <label class="option" for="stackLocalisedFieldsEnabled">
+                    <input type="checkbox" id="stackLocalisedFieldsEnabled" />
+                    Stack localised fields
+                </label>
+
+                <p class="description">
+                    Goes a step further: shows only the first locale of each localised field, with the others stacked behind it. Hover over it (or tab into it) to expand them all. Fields with a validation error stay expanded.
+                </p>
+            </div>
         </div>
 
         <div class="sub-option" id="previewDeviceFramesOption" hidden>
