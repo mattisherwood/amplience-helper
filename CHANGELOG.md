@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.12.2 - 2026-12-09
+
+### Summary
+
+The new UI's preview dropdowns now show what's selected, in a tidier header.
+
+### Module Highlights
+
+- Style Patches: In the new UI's content preview, the visualisation, locale and device dropdowns now show the selected option (e.g. "it-IT (Italian Italy)", "Small Mobile (360×640)") instead of just an icon, so you no longer have to hover for the tooltip. The header also drops its "Preview" title, and its buttons stay in the top-right corner when the dropdowns wrap.
+- Style Patches: In the new UI's content editor, the Navigator's collapse button (on items with child items) is always visible and lines up with its title.
+
+---
+
 ## v2.12.1 - 2026-12-09
 
 ### Summary

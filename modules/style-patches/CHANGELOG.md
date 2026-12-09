@@ -1,5 +1,13 @@
 # Style Patches Changelog
 
+## 2026-12-09 (extension v2.12.2)
+
+### Changed
+
+- New UI content editor Navigator (items with child items): the header's collapse chevron is always visible and vertically centred, instead of showing only on hover, ~3px high.
+- New UI content preview header: the "Preview" title is hidden, and the controls wrap within their own section so the buttons on the right stay in the top-right corner.
+- New UI content preview: the visualisation, locale and device dropdowns show their selected value instead of only an icon. Each sizes to its value (`field-sizing: content`) up to 180px, then truncates with an ellipsis (a fade while focused, as Chrome hides the ellipsis on focused inputs).
+
 ## 2026-12-09 (extension v2.12.1)
 
 ### Added

@@ -98,35 +98,59 @@
     }
   }
 
-  /* Preview header: the controls wrap onto more rows in a narrow pane     */
-  /* instead of running under the buttons on the right, and the dropdowns  */
-  /* become pills. Targets the panel header beside the scaled viewport and */
-  /* its hashed `_leftSection_*` / `_rightSection_*` classes; if those     */
-  /* change, the native single row shows.                                  */
+  /* Preview header: drop the "Preview" title and let the controls wrap    */
+  /* onto more rows within their section, keeping the buttons on the right */
+  /* in the top-right corner. The dropdowns become pills showing their     */
+  /* selected value. Targets the panel header beside the scaled viewport   */
+  /* and its hashed `_title_*`, `_leftSection_*` and `_rightSection_*`     */
+  /* classes; if those change, the native single row shows.                */
   [data-testid="panel-layout"]:has([data-testid="scaled-viewport"])
     > [class*="_header_"] {
-    flex-wrap: wrap;
+    align-items: flex-start;
     height: auto;
+    min-width: 0;
 
-    /* Wraps whole onto its own row, then wraps within it if still too wide */
+    > [class*="_title_"] {
+      display: none;
+    }
+
     [class*="_leftSection_"] {
-      flex: 1 0 auto;
-      max-width: 100%;
       height: auto;
 
       > .mantine-Group-root {
         flex-wrap: wrap;
         height: auto;
+        min-width: 0;
+      }
+
+      .mantine-Select-input {
+        padding-left: calc(20px + var(--mantine-spacing-xs)) !important;
       }
     }
 
     [class*="_rightSection_"] {
       margin-inline-start: auto;
+      margin-block: 4px;
+
+      /* Rotate button doesn't currently work, so just display: none for its span */
+      span:has(button) {
+        display: none;
+      }
+
+      button,
+      a {
+        display: block;
+      }
     }
 
-    /* The icon-only selects sit in the left 43px of a 52px slot (set      */
-    /* inline), so 8px of padding on the left centres them in the pill     */
+    /* Natively icon-only: a 52px slot (inline, hence !important) and      */
+    /* transparent text, so the selection only showed in a tooltip. Show   */
+    /* the value and size each one to it (field-sizing), up to 180px, then */
+    /* truncate. 8px on the left balances the pill's padding.              */
     .mantine-Select-root {
+      width: auto !important;
+      max-width: min(180px, 100%) !important;
+      min-width: 0;
       box-sizing: content-box;
       padding-inline-start: 8px;
       border-radius: 99rem;
@@ -135,6 +159,22 @@
       &:hover {
         background: var(--mantine-color-primary-light-hover);
       }
+    }
+
+    .mantine-Select-input {
+      color: inherit !important;
+      field-sizing: content;
+      text-overflow: ellipsis;
+
+      /* Chrome drops the ellipsis on a focused input (and the select keeps */
+      /* focus after a pick), so we could fade the clipped edge instead             */
+      /* &:focus {
+        mask-image: linear-gradient(
+          to right,
+          #000 calc(100% - 3rem),
+          transparent calc(100% - 2rem)
+        );
+      } */
     }
 
     .mantine-Checkbox-root {
@@ -157,15 +197,17 @@
   /* that, it mustn't, or the free space is split between them.            */
   [data-pageheader-root] {
     flex-wrap: wrap;
+    justify-content: flex-end;
     row-gap: 12px;
     padding-block: var(--mantine-spacing-sm);
   }
 
   [data-pageheader-end] {
-    margin-inline-start: auto;
+    display: contents;
   }
 
-  [data-pageheader-root]:has(> [data-pageheader-end]) > [data-pageheader-close] {
+  [data-pageheader-root]:has(> [data-pageheader-end])
+    > [data-pageheader-close] {
     margin-inline-start: 0;
   }
 
@@ -174,6 +216,20 @@
   [data-testid="content-editor:form"]
     > :has([data-testid="content-form:collapse-expand-control"]) {
     padding-block: 0 var(--mantine-spacing-xs) !important;
+  }
+
+  /* Content editor Navigator (items with child items): its header         */
+  /* controls only show on hover and sit ~3px high, as the button is inline */
+  /* in a span. Always show them, and block the button so it centres.      */
+  /* The sidebar's panel-stack headers keep their hover-to-reveal.         */
+  [data-testid="content-editor-screen::with-navigator"]
+    [data-testid="panel-stack:header"]
+    > .mantine-Group-root {
+    opacity: 1;
+
+    button {
+      display: block;
+    }
   }
 
   /* Content editor: the locale switcher natively reads as plain text (a   */
@@ -186,6 +242,7 @@
       height: 28px;
       border-radius: 99rem;
       background: var(--mantine-color-primary-light);
+      cursor: pointer;
     }
 
     &:hover > .mantine-Badge-root {
