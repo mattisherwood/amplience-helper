@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.12.1 - 2026-12-09
+
+### Summary
+
+A few tiny UI tweaks (defensive CSS, better button UX and tiny bit of transition)
+
+### Module Highlights
+
+- Style Patches: In the new UI's content editor, the locale switcher (for moving between an item's localised versions) now looks like a dropdown instead of plain text.
+
 ## v2.12.0 - 2026-12-03
 
 ### Summary

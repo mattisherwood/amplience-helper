@@ -150,6 +150,23 @@
     }
   }
 
+  /* Content editor: the locale switcher natively reads as plain text (a   */
+  /* white, borderless badge), so make it a pill like the preview's        */
+  /* dropdowns. Width is left as native, so the header lays out the same.  */
+  /* Targets: the "Switch locale" button's Mantine Badge; if the label or  */
+  /* structure changes, the native badge shows.                            */
+  button[aria-label="Switch locale"] {
+    > .mantine-Badge-root {
+      height: 28px;
+      border-radius: 99rem;
+      background: var(--mantine-color-primary-light);
+    }
+
+    &:hover > .mantine-Badge-root {
+      background: var(--mantine-color-primary-light-hover);
+    }
+  }
+
   /* Hover effect for sortable table headers */
   thead th.amplience-TableThSortable-root:hover {
     background: var(--mantine-color-primary-2);

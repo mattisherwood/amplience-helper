@@ -1,5 +1,15 @@
 # Style Patches Changelog
 
+## 2026-12-09 (extension v2.12.1)
+
+### Added
+
+- Tiny bit of transition on the visualisation device frame
+
+### Changed
+
+- New UI content editor: the locale switcher is a pill, so it's clearly a dropdown.
+
 ## 2026-12-03 (extension v2.12.0)
 
 ### Added
