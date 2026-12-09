@@ -38,7 +38,7 @@ amplience-helper/
 │   ├── dashboard-home/    # New UI: placeholder dashboard at /<username> + logo link
 │   ├── favicon-swapper/   # Per-area tab favicon + context-aware title prefix
 │   ├── flows-filter/      # Workforce content-flow search/filter UI
-│   ├── functional-patches/ # Small behaviour fixes, each with its own sub-toggle (e.g. preview locale sync)
+│   ├── functional-patches/ # Small behaviour fixes, each with its own sub-toggle (e.g. preview locale sync, chooser one-click add)
 │   ├── hotkeys/           # Keyboard shortcuts + ? help overlay
 │   ├── status-manager/    # Hides "(Archived)" statuses; new UI editor status picker + archive button
 │   ├── style-patches/     # Responsive/readability CSS overrides
@@ -75,7 +75,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 
 **Toggle UI.** Any new module needs entries in both `popup.html`/`popup.js` and `options.html`/`options.js`. Match the wording in both places exactly — the release checklist explicitly checks this.
 
-**Functional Patches.** Small fixes to existing Amplience *behaviour* that add no UI of their own go in `modules/functional-patches/` as their own file, not in Style Patches and not as a new top-level module. Each gets its own `<name>Enabled` key and a `.sub-option` row on the options page (not the popup), and runs only when both its key and `functionalPatchesEnabled` are on. Anything bigger gets its own module.
+**Functional Patches.** Small fixes to existing Amplience *behaviour* that add no UI of their own (or just a small control that restores missing behaviour, like the chooser's one-click add) go in `modules/functional-patches/` as their own file, not in Style Patches and not as a new top-level module. Each gets its own `<name>Enabled` key and a `.sub-option` row on the options page (not the popup), and runs only when both its key and `functionalPatchesEnabled` are on. Anything bigger gets its own module.
 
 **Manifest scoping.** Be tight with `matches` patterns. Only run scripts on the URLs they need. Currently:
 
@@ -88,7 +88,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.api.js`, `status-manager.nextgen.js`, `status-manager.settings.js` + `.nextgen.css`, and `status-manager.bridge.js` in the page's own `"world": "MAIN"`, on the new UI only (editor status picker, archive button on Settings > Workflow statuses; the bridge keeps the open editor's item version in step and refreshes the app's status list)
 - Theming: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Style patches: `app.amplience.net/*` (per-area CSS under `/content/*`, `/media/*`, `/content-studio/*`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
-- Functional patches: preview locale sync on `app.amplience.net/content/*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`preview-locale-sync.js`, one file with a small adapter per UI)
+- Functional patches: preview locale sync on `app.amplience.net/content/*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`preview-locale-sync.js`, one file with a small adapter per UI); chooser one-click add on `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` only (`chooser-quick-add.js` + `.css`)
 
 **Permissions.** Only `storage` is requested. If a new module needs more, push back hard before adding — the privacy story matters and the Chrome Web Store review will scrutinise it.
 

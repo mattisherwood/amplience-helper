@@ -15,12 +15,13 @@ Setting keys in `chrome.storage.sync`:
 | -------------------------- | ----------------------------------------------- | ------- |
 | `functionalPatchesEnabled` | Enable Functional Patches                       | on      |
 | `previewLocaleSyncEnabled` | Keep the preview's locale in step with the item | on      |
+| `chooserQuickAddEnabled`   | One-click add in the content chooser            | on      |
 
 A patch runs only when both its own key and `functionalPatchesEnabled` are on. Changes apply straight away, without a page reload.
 
 ## What Belongs Here
 
-Small fixes to existing Amplience behaviour that add no UI of their own. Each patch is its own file (or a `.nextgen.js` pair if the two UIs need very different code), with its own key and options sub-option. Anything bigger gets its own module.
+Small fixes to existing Amplience behaviour that add no UI of their own, or just a small control that restores missing behaviour (like the chooser's one-click add). Each patch is its own file (or a `.nextgen.js` pair if the two UIs need very different code), with its own key and options sub-option. Anything bigger gets its own module.
 
 ## Patches
 
@@ -68,9 +69,49 @@ The preview's locale isn't kept in the URL or `localStorage` (the new UI remembe
 
 The selectors above are the patch's only dependency on Amplience's markup. If one stops matching, the patch quietly does nothing and Amplience behaves as normal. Check them first if syncing stops working.
 
+### One-click add in the content chooser (`chooser-quick-add.js` + `.css`)
+
+In the new UI's "Choose content" dialog (opened from a content link or reference field), adding an item takes two clicks: select the card, then click **Add** in the dialog's header, even if you only want one item. The classic UI had a "+" button in the middle of each card, shown on hover, that did both at once. This patch adds that button back.
+
+- Thumbs (grid) view only. The table view is left alone.
+- Shown when the card is hovered; hidden on cards that can't be chosen (`data-disabled="true"`).
+- Adds only that item, even if other items are selected: a plain click on a card selects just that card, replacing any other selection.
+- Clicking a card's title selects the card, like the rest of the card, so each card has just two actions: select (anywhere) or add (the "+"). Natively the title is its own click target, with a hover colour, that does nothing in the chooser.
+- Apart from the button and the title, nothing about the dialog's styling changes. (The preview's loading spinner would cover the button while loading; Style Patches moves that spinner behind the card's buttons.)
+
+#### Scope
+
+New UI only: `https://nextgen.amplience.net/*` and `https://unifiedapp.amplience.net/*`.
+
+#### How it works
+
+A `MutationObserver` (throttled to one scan per animation frame) adds a `<button class="amplience-chooser-quick-add">` to each chooser card that doesn't have one yet. Clicking it goes through Amplience's own controls:
+
+1. Clicks the card, so the app's own selection handling selects just that card.
+2. Waits (up to 1 s, polling every 50 ms) until the card is selected and the dialog's "N selected" label reads 1. Until the app re-renders, **Add** can still be enabled by an earlier selection and would add that instead.
+3. Clicks the dialog's **Add** button.
+
+The button stops `pointerdown`/`mousedown`/`click` (and Enter/Space `keydown`) from reaching the card, so the card's own selection and drag-and-drop handlers don't also react to it.
+
+| Target           | Selector                                                                                                 |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| Chooser cards    | `[data-selection-scope="content-items.chooser"] [data-testid="resource-card-shell"]` (the content library uses `content-items.library`, so it isn't matched) |
+| Selection count  | `[data-testid="content-item-chooser:selection"]` in the card's `.mantine-Drawer-content`                 |
+| Add button       | The button labelled "Add" in that drawer's `.mantine-Drawer-header`                                      |
+
+The title fix is CSS only: `pointer-events: none` on the card's `[data-row-interactive]` title (inside the chooser's selection scope), so clicks land on the card instead and the title's `:hover` colour no longer applies. If that attribute goes, the title behaves as it does natively.
+
+CSS is scoped to `data-amplience-chooser-quick-add="enabled"` on `<html>`, set while the patch is active. Turning the patch off removes the attribute and the buttons straight away.
+
+#### If Amplience changes
+
+- Cards no longer match: no buttons appear, and the dialog works as normal.
+- The "Add" label or header changes: the button still selects the card, but nothing is added, so the user clicks **Add** themselves.
+- The "N selected" label disappears: the patch falls back to waiting for the card alone to show as selected.
+
 ## Troubleshooting
 
 1. On the options page, check **Enable Functional Patches** and the patch's sub-option are both on.
-2. Open an item that uses item-level localisation, with the preview panel open.
-3. Check DevTools > Sources > Content scripts to verify `preview-locale-sync.js` is injected.
-4. If it's injected but nothing happens, check the selectors in the table above still match.
+2. Preview locale sync: open an item that uses item-level localisation, with the preview panel open. One-click add: open a content link field's "Choose content" dialog in the new UI, in thumbs view.
+3. Check DevTools > Sources > Content scripts to verify the patch's script (`preview-locale-sync.js` or `chooser-quick-add.js`) is injected.
+4. If it's injected but nothing happens, check the patch's selectors above still match.

@@ -1,5 +1,18 @@
 # Functional Patches Changelog
 
+## 2026-12-09 (extension v2.12.2)
+
+### Added
+
+- One-click add in the content chooser (`chooserQuickAddEnabled`, on by default): in the new UI's "Choose content" dialog, thumbs view, a "+" button in the middle of each card (shown on hover) selects that item and clicks **Add** in one go, like the classic UI's hover button. New UI only (`nextgen.amplience.net`, `unifiedapp.amplience.net`).
+
+- Same patch: clicking a card's title in the chooser now selects the card, like the rest of the card, instead of doing nothing. The title also loses its hover colour, since it's no longer a separate link-like target.
+
+### Notes
+
+- Adds only the clicked item, even with other items selected: it clicks the card (a plain click selects just that card), waits for the dialog to show "1 selected", then clicks **Add**. Waiting matters, because **Add** can still be enabled by an earlier selection for a moment and would add that item instead.
+- Goes through Amplience's own controls, so if its selectors change it falls back to the normal two-click flow.
+
 ## 2026-12-02 (extension v2.11.1)
 
 ### Fixed

@@ -15,6 +15,7 @@
     previewDeviceFramesEnabled: true,
     functionalPatchesEnabled: true,
     previewLocaleSyncEnabled: true,
+    chooserQuickAddEnabled: true,
     enhancedNamingEnabled: true,
     skipSplashScreenEnabled: false,
     dashboardHomeEnabled: true,
@@ -71,6 +72,10 @@
   const previewLocaleSyncOption = document.getElementById(
     "previewLocaleSyncOption",
   )
+  const chooserQuickAddCheckbox = document.getElementById(
+    "chooserQuickAddEnabled",
+  )
+  const chooserQuickAddOption = document.getElementById("chooserQuickAddOption")
   const enhancedNamingCheckbox = document.getElementById(
     "enhancedNamingEnabled",
   )
@@ -213,6 +218,8 @@
       functionalPatchesCheckbox.checked = settings.functionalPatchesEnabled
       previewLocaleSyncCheckbox.checked = settings.previewLocaleSyncEnabled
       previewLocaleSyncOption.hidden = !settings.functionalPatchesEnabled
+      chooserQuickAddCheckbox.checked = settings.chooserQuickAddEnabled
+      chooserQuickAddOption.hidden = !settings.functionalPatchesEnabled
       enhancedNamingCheckbox.checked = settings.enhancedNamingEnabled
       skipSplashScreenCheckbox.checked = settings.skipSplashScreenEnabled
       dashboardHomeCheckbox.checked = settings.dashboardHomeEnabled
@@ -240,6 +247,7 @@
         previewDeviceFramesEnabled: previewDeviceFramesCheckbox.checked,
         functionalPatchesEnabled: functionalPatchesCheckbox.checked,
         previewLocaleSyncEnabled: previewLocaleSyncCheckbox.checked,
+        chooserQuickAddEnabled: chooserQuickAddCheckbox.checked,
         enhancedNamingEnabled: enhancedNamingCheckbox.checked,
         skipSplashScreenEnabled: skipSplashScreenCheckbox.checked,
         dashboardHomeEnabled: dashboardHomeCheckbox.checked,
@@ -328,11 +336,18 @@
         changes.functionalPatchesEnabled.newValue,
       )
       previewLocaleSyncOption.hidden = !changes.functionalPatchesEnabled.newValue
+      chooserQuickAddOption.hidden = !changes.functionalPatchesEnabled.newValue
     }
 
     if (changes.previewLocaleSyncEnabled) {
       previewLocaleSyncCheckbox.checked = Boolean(
         changes.previewLocaleSyncEnabled.newValue,
+      )
+    }
+
+    if (changes.chooserQuickAddEnabled) {
+      chooserQuickAddCheckbox.checked = Boolean(
+        changes.chooserQuickAddEnabled.newValue,
       )
     }
 
@@ -395,9 +410,11 @@
   previewDeviceFramesCheckbox.addEventListener("change", saveSettings)
   functionalPatchesCheckbox.addEventListener("change", () => {
     previewLocaleSyncOption.hidden = !functionalPatchesCheckbox.checked
+    chooserQuickAddOption.hidden = !functionalPatchesCheckbox.checked
     saveSettings()
   })
   previewLocaleSyncCheckbox.addEventListener("change", saveSettings)
+  chooserQuickAddCheckbox.addEventListener("change", saveSettings)
   enhancedNamingCheckbox.addEventListener("change", saveSettings)
   skipSplashScreenCheckbox.addEventListener("change", saveSettings)
   dashboardHomeCheckbox.addEventListener("change", saveSettings)

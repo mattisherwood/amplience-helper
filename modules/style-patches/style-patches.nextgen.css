@@ -356,6 +356,16 @@
     /* The preview thumbnail area */
     .mantine-Card-section {
       padding: 0 !important; /* important required to override inline styles */
+
+      /* Loading spinner over the preview: natively z-index 400, which puts */
+      /* it over the actions above (z-index 1) and Functional Patches' "+" */
+      /* add button (z-index 2) while the preview loads. 0 keeps it above  */
+      /* the preview's iframe (not positioned) but behind the buttons.     */
+      /* Targets: Mantine's LoadingOverlay root inside the card's preview  */
+      /* section. If it stops matching, the spinner covers them as before. */
+      .mantine-LoadingOverlay-root {
+        z-index: 0;
+      }
     }
 
     &:hover {

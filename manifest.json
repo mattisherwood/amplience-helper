@@ -224,6 +224,15 @@
       "run_at": "document_idle"
     },
     {
+      "matches": [
+        "https://nextgen.amplience.net/*",
+        "https://unifiedapp.amplience.net/*"
+      ],
+      "css": ["modules/functional-patches/chooser-quick-add.css"],
+      "js": ["modules/functional-patches/chooser-quick-add.js"],
+      "run_at": "document_idle"
+    },
+    {
       "matches": ["https://app.amplience.net/*"],
       "css": ["modules/enhanced-naming/enhanced-naming.css"],
       "js": ["modules/enhanced-naming/enhanced-naming.js"],
