@@ -150,6 +150,32 @@
     }
   }
 
+  /* Page headers (e.g. the content editor's): let the end controls wrap  */
+  /* onto their own right-aligned row instead of squeezing the title.      */
+  /* Uses the app's own data-pageheader-* hooks. Natively the close button */
+  /* pushes itself right with an auto margin; with the end section doing   */
+  /* that, it mustn't, or the free space is split between them.            */
+  [data-pageheader-root] {
+    flex-wrap: wrap;
+    row-gap: 12px;
+    padding-block: var(--mantine-spacing-sm);
+  }
+
+  [data-pageheader-end] {
+    margin-inline-start: auto;
+  }
+
+  [data-pageheader-root]:has(> [data-pageheader-end]) > [data-pageheader-close] {
+    margin-inline-start: 0;
+  }
+
+  /* Content editor: tighten the toolbar above the form (locale filter,    */
+  /* Collapse/Expand all). Its padding is set inline, hence !important.    */
+  [data-testid="content-editor:form"]
+    > :has([data-testid="content-form:collapse-expand-control"]) {
+    padding-block: 0 var(--mantine-spacing-xs) !important;
+  }
+
   /* Content editor: the locale switcher natively reads as plain text (a   */
   /* white, borderless badge), so make it a pill like the preview's        */
   /* dropdowns. Width is left as native, so the header lays out the same.  */

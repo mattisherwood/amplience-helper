@@ -9,6 +9,7 @@ A few tiny UI tweaks (defensive CSS, better button UX and tiny bit of transition
 ### Module Highlights
 
 - Style Patches: In the new UI's content editor, the locale switcher (for moving between an item's localised versions) now looks like a dropdown instead of plain text.
+- Style Patches: In the new UI, page headers such as the content editor's now move their buttons onto a second row when space is tight, so the item's title isn't cut down to a few letters.
 
 ## v2.12.0 - 2026-12-03
 

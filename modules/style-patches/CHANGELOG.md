@@ -9,6 +9,7 @@
 ### Changed
 
 - New UI content editor: the locale switcher is a pill, so it's clearly a dropdown.
+- New UI page headers wrap their controls onto a second row instead of squeezing the title, and the content editor's toolbar above the form is tighter.
 
 ## 2026-12-03 (extension v2.12.0)
 
