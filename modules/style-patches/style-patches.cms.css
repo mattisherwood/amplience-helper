@@ -883,6 +883,7 @@
     > iframe {
       --amp-bezel: 4cqmin;
       --amp-bevel: 0.4cqmin;
+      transition: box-shadow 0.15s ease-in;
 
       border-radius: 6cqmin;
       /* Bezel, then a light top-left / dark bottom-right bevel, then a */

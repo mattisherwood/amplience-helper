@@ -341,6 +341,7 @@
     > div {
       --amp-bezel: 4cqmin;
       --amp-bevel: 0.4cqmin;
+      transition: box-shadow 0.15s ease-in;
 
       border-radius: 6cqmin;
       overflow: hidden;
