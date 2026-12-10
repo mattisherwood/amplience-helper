@@ -233,6 +233,14 @@
       "run_at": "document_idle"
     },
     {
+      "matches": [
+        "https://nextgen.amplience.net/*",
+        "https://unifiedapp.amplience.net/*"
+      ],
+      "js": ["modules/functional-patches/thumbnail-tab-skip.js"],
+      "run_at": "document_idle"
+    },
+    {
       "matches": ["https://app.amplience.net/*"],
       "css": ["modules/enhanced-naming/enhanced-naming.css"],
       "js": ["modules/enhanced-naming/enhanced-naming.js"],

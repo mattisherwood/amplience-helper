@@ -88,7 +88,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.api.js`, `status-manager.nextgen.js`, `status-manager.settings.js` + `.nextgen.css`, and `status-manager.bridge.js` in the page's own `"world": "MAIN"`, on the new UI only (editor status picker, archive button on Settings > Workflow statuses; the bridge keeps the open editor's item version in step and refreshes the app's status list)
 - Theming: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Style patches: `app.amplience.net/*` (per-area CSS under `/content/*`, `/media/*`, `/content-studio/*`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
-- Functional patches: preview locale sync on `app.amplience.net/content/*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`preview-locale-sync.js`, one file with a small adapter per UI); chooser one-click add on `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` only (`chooser-quick-add.js` + `.css`)
+- Functional patches: preview locale sync on `app.amplience.net/content/*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`preview-locale-sync.js`, one file with a small adapter per UI); chooser one-click add on `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` only (`chooser-quick-add.js` + `.css`); thumbnail Tab skip on the same new-UI hosts (`thumbnail-tab-skip.js`, no CSS)
 
 **Permissions.** Only `storage` is requested. If a new module needs more, push back hard before adding — the privacy story matters and the Chrome Web Store review will scrutinise it.
 

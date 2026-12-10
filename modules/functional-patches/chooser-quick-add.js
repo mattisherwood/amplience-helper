@@ -132,6 +132,11 @@
   function addButtons() {
     scanQueued = false
 
+    // Turned off since this scan was queued.
+    if (!observer) {
+      return
+    }
+
     for (const card of document.querySelectorAll(CARD_SELECTOR)) {
       if (!card.querySelector(`:scope > .${BUTTON_CLASS}`)) {
         card.appendChild(createButton(card))

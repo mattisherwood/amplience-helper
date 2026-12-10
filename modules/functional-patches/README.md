@@ -16,6 +16,7 @@ Setting keys in `chrome.storage.sync`:
 | `functionalPatchesEnabled` | Enable Functional Patches                       | on      |
 | `previewLocaleSyncEnabled` | Keep the preview's locale in step with the item | on      |
 | `chooserQuickAddEnabled`   | One-click add in the content chooser            | on      |
+| `thumbnailTabSkipEnabled`  | Skip thumbnail previews when tabbing            | on      |
 
 A patch runs only when both its own key and `functionalPatchesEnabled` are on. Changes apply straight away, without a page reload.
 
@@ -109,9 +110,36 @@ CSS is scoped to `data-amplience-chooser-quick-add="enabled"` on `<html>`, set w
 - The "Add" label or header changes: the button still selects the card, but nothing is added, so the user clicks **Add** themselves.
 - The "N selected" label disappears: the patch falls back to waiting for the card alone to show as selected.
 
+### Skip thumbnail previews when tabbing (`thumbnail-tab-skip.js`)
+
+In the new UI's thumbs view (the content library, and the "Choose content" dialog), each card shows its preview in an iframe. The app already stops the preview reacting to the mouse (`pointer-events: none`), but the Tab key still moves into it and through every link and button inside, so getting past one card can take many presses. Each card also has an off-screen copy of itself (the drag image) with `tabindex="0"`, which takes an invisible Tab stop of its own.
+
+This patch takes both out of the Tab order, so Tab goes card → its status and assignee buttons → next card.
+
+#### Scope
+
+New UI only: `https://nextgen.amplience.net/*` and `https://unifiedapp.amplience.net/*`. No CSS.
+
+#### How it works
+
+A `MutationObserver` (throttled to one scan per animation frame) finds new elements and:
+
+| Target          | Selector                                               | Change                                                                                       |
+| --------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Preview iframe  | `[data-testid="resource-card-shell"] iframe`           | `inert`: no focus, and left out of the accessibility tree (it's only a picture of the item). |
+| Drag image copy | `[data-testid="resource-group-drag-preview"]`          | `tabindex="-1"` (not `inert`, so nothing about how the drag image is drawn can change).       |
+
+Each changed element gets `data-amplience-tab-skip` (holding the drag copy's original tabindex), so turning the patch off undoes exactly those changes, straight away.
+
+It doesn't change how much the previews cost to load or render: they still load and draw as normal.
+
+#### If Amplience changes
+
+If either selector stops matching, Tab behaves as it does natively.
+
 ## Troubleshooting
 
 1. On the options page, check **Enable Functional Patches** and the patch's sub-option are both on.
-2. Preview locale sync: open an item that uses item-level localisation, with the preview panel open. One-click add: open a content link field's "Choose content" dialog in the new UI, in thumbs view.
-3. Check DevTools > Sources > Content scripts to verify the patch's script (`preview-locale-sync.js` or `chooser-quick-add.js`) is injected.
+2. Preview locale sync: open an item that uses item-level localisation, with the preview panel open. One-click add: open a content link field's "Choose content" dialog in the new UI, in thumbs view. Thumbnail Tab skip: any thumbs view in the new UI; check the preview iframes have the `inert` attribute.
+3. Check DevTools > Sources > Content scripts to verify the patch's script (`preview-locale-sync.js`, `chooser-quick-add.js` or `thumbnail-tab-skip.js`) is injected.
 4. If it's injected but nothing happens, check the patch's selectors above still match.
