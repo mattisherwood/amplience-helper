@@ -73,13 +73,15 @@
   window.addEventListener(
     "click",
     (event) => {
-      if (
-        event.target.closest &&
-        event.target.closest(HUB_OPTION) &&
-        document.querySelector(HUB_SELECT_OPEN)
-      ) {
+      if (!event.target.closest) return
+      if (event.target.closest(HUB_OPTION) && document.querySelector(HUB_SELECT_OPEN)) {
         hubPickedAt = Date.now()
       }
+      // A click on the logo also comes from the Hotkeys module's 0 key, after
+      // its keydown was noted as input. It goes to the dashboard, so forget
+      // that input, or the redirect that follows would be let through. (The
+      // keydown is noted first: this script listens on window, capturing.)
+      if (event.target.closest(LOGO_SELECTOR)) lastUserInput = 0
     },
     true,
   )

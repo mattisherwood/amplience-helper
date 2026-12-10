@@ -41,7 +41,7 @@ The redirect is client-side (verified 2026-11-18; the server returns 200): the r
 
 The app's router therefore believes it is on the content list while the URL says `/<username>`. That mismatch is why the placeholder is an overlay rather than a route, and it drives two details:
 
-- A replace that follows a real click or keypress is let through (so the user is never trapped), apart from clicks on the logo, which would otherwise let the redirect through, and back/forward input (a mouse's side buttons, Alt+Left/Right, Cmd+[ / ]), since going back to an earlier dashboard view makes the router try its redirect again.
+- A replace that follows a real click or keypress is let through (so the user is never trapped), apart from clicks on the logo, which would otherwise let the redirect through (a logo click also clears any input just before it, so the Hotkeys module's `0`, a keypress followed by a click on the logo, works too), and back/forward input (a mouse's side buttons, Alt+Left/Right, Cmd+[ / ]), since going back to an earlier dashboard view makes the router try its redirect again.
 - Clicking the icon-bar link for the page the router thinks it is already on does nothing in the app, so after a click on an icon-bar link, if the URL is still the dashboard 150ms later, the module routes to that link itself (`pushState` plus a `popstate` event, as the browser's back button does).
 
 ### Selectors
