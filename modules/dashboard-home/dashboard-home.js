@@ -55,6 +55,9 @@
   const HUB_PATH = /^\/[^/]+\/(?:content|flows)\/([^/]+)/
   const HUB_ATTRIBUTE = "data-amplience-dashboard-home-hub"
   const HUB_SEQ_ATTRIBUTE = "data-amplience-dashboard-home-hub-seq"
+  // The hub the dashboard is showing, published on <html> while it shows, for
+  // other modules: Theming uses it, as the dashboard's URL has no hub in it.
+  const CURRENT_HUB_ATTRIBUTE = "data-amplience-current-hub"
   // The built-in dashboard; always the first tab and the default.
   const OVERVIEW_ID = "overview"
   const OVERVIEW_LABEL = "Overview"
@@ -295,10 +298,12 @@
     if (model.hubName === hubName && model.status !== "idle") return
     const requested = hubName
     if (!requested) {
+      document.documentElement.removeAttribute(CURRENT_HUB_ATTRIBUTE)
       model = emptyModel("nohub", null)
       render()
       return
     }
+    document.documentElement.setAttribute(CURRENT_HUB_ATTRIBUTE, requested)
     model = emptyModel("loading", requested)
     render()
     const current = () => model.hubName === requested
@@ -410,6 +415,7 @@
     disconnectFrame = null
     overlay.remove()
     document.documentElement.removeAttribute(ACTIVE_ATTRIBUTE)
+    document.documentElement.removeAttribute(CURRENT_HUB_ATTRIBUTE)
     // Look the hub up afresh next time (retries after an error).
     model = emptyModel("idle", null)
     headerPane = null

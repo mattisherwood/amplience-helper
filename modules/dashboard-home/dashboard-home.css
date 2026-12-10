@@ -42,6 +42,10 @@ html[data-amplience-dashboard-home="enabled"] #amplience-dashboard-home {
   /* The app's muted text (e.g. flow card descriptions). Its own
      --mantine-color-dimmed is empty. */
   --amplience-dashboard-home-muted: var(--mantine-color-gray-7, #597684);
+  /* Accents (selected tab, links, bars, the AI meter) use the app's primary
+     scale, --mantine-color-primary-*, so they follow the hub's colour when
+     the Theming module rebuilds that scale; each falls back to the app's own
+     blue. */
 }
 
 html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__header,
@@ -83,8 +87,8 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__tab {
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__tab[aria-pressed="true"] {
   background: #fff;
-  border-color: #b9c7ee;
-  color: #1c5fd6;
+  border-color: var(--mantine-color-primary-3, #b9c7ee);
+  color: var(--mantine-color-primary-7, #1c5fd6);
   font-weight: 600;
 }
 
@@ -531,7 +535,7 @@ html[data-amplience-dashboard-home="enabled"]
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__row.is-clickable:hover
   .amplience-dashboard-home__row-title {
-  color: var(--mantine-color-anchor, #0a7aff);
+  color: var(--mantine-color-primary-7, #0374dd);
   text-decoration: none;
 }
 
@@ -581,7 +585,7 @@ html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__row-title:hover,
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__row-title:focus-visible {
-  color: var(--mantine-color-anchor, #0a7aff);
+  color: var(--mantine-color-primary-7, #0374dd);
   text-decoration: underline;
 }
 
@@ -622,7 +626,7 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__more {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--mantine-color-anchor, #0a7aff);
+  color: var(--mantine-color-primary-7, #0374dd);
   font: inherit;
   font-size: var(--amplience-font-size-body-2);
   cursor: pointer;
@@ -665,7 +669,7 @@ html[data-amplience-dashboard-home="enabled"]
   cursor: pointer;
 
   .amplience-dashboard-home__post-title {
-    color: var(--mantine-color-anchor, #0a7aff);
+    color: var(--mantine-color-primary-7, #0374dd);
   }
 }
 
@@ -715,7 +719,7 @@ html[data-amplience-dashboard-home="enabled"]
 
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__post-link {
-  color: var(--mantine-color-anchor, #0a7aff);
+  color: var(--mantine-color-primary-7, #0374dd);
   font-size: var(--amplience-font-size-body-2);
   text-decoration: none;
 }
@@ -878,7 +882,7 @@ html[data-amplience-dashboard-home="enabled"]
 
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__activity-bar {
-  background: var(--mantine-color-blue-6, #3590e4);
+  background: var(--mantine-color-primary-6, #3590e4);
   transition: opacity 0.1s;
 }
 
@@ -949,7 +953,7 @@ html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__meter-segment {
   flex: 1 1 0;
   min-width: 0;
-  background: var(--mantine-color-blue-6, #3590e4);
+  background: var(--mantine-color-primary-6, #3590e4);
   transition: background-color 0.15s;
 }
 

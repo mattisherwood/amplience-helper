@@ -21,18 +21,25 @@
   // Nextgen areas whose second path segment is a hub name.
   const NEXTGEN_HUB_AREAS = new Set(["content", "media", "flows", "reviews"])
 
+  // Set on <html> by the Dashboard Home module while its dashboard shows:
+  // the hub it's showing, whose URL (/<org>#...) has no hub in it. Absent
+  // anywhere else, or with that module off.
+  const CURRENT_HUB_ATTRIBUTE = "data-amplience-current-hub"
+
   /**
-   * Extract the hub name from the current page URL.
+   * Work out the current hub's name.
    * Legacy: #!/hubname/ in the URL hash
-   * Nextgen: /:orgName/:area/:hubName/... in the path
+   * Nextgen: /:orgName/:area/:hubName/... in the path, or on the Dashboard
+   * Home page (no hub in its URL) the hub that module says it's showing
    * @returns {string|null} The hub name or null if not found
    */
-  function getHubNameFromUrl() {
+  function getHubName() {
     if (IS_NEXTGEN) {
       const [, area, hubName] = window.location.pathname
         .split("/")
         .filter(Boolean)
-      return NEXTGEN_HUB_AREAS.has(area) && hubName ? hubName : null
+      if (NEXTGEN_HUB_AREAS.has(area) && hubName) return hubName
+      return document.documentElement.getAttribute(CURRENT_HUB_ATTRIBUTE)
     }
 
     const match = window.location.href.match(/\/[#!]+\/([^/]+)/)
@@ -133,7 +140,7 @@
   function applyCurrentHubTheme() {
     if (!chrome.runtime?.id) return
     chrome.storage.sync.get(DEFAULT_SETTINGS, (settings) => {
-      const hubName = getHubNameFromUrl()
+      const hubName = getHubName()
 
       // Only apply theming if enabled
       applyThemingSetting(settings.themingEnabled)
@@ -185,15 +192,20 @@
   // Initial theme application
   applyCurrentHubTheme()
 
-  // Listen for URL changes (for single-page app navigation)
-  let previousUrl = window.location.href
+  // Listen for URL changes (for single-page app navigation), and for the
+  // dashboard's hub changing (switching hub there doesn't change the URL).
+  const currentLocation = () =>
+    window.location.href +
+    " " +
+    (document.documentElement.getAttribute(CURRENT_HUB_ATTRIBUTE) || "")
+  let previousLocation = currentLocation()
   const urlCheckInterval = setInterval(() => {
     if (!chrome.runtime?.id) {
       clearInterval(urlCheckInterval)
       return
     }
-    if (window.location.href !== previousUrl) {
-      previousUrl = window.location.href
+    if (currentLocation() !== previousLocation) {
+      previousLocation = currentLocation()
       applyCurrentHubTheme()
     }
   }, 500)
