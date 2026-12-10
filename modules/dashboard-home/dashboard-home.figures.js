@@ -39,8 +39,9 @@
 //
 // Exposed as globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName,
 // mediaHubTag, days }), which returns { content, editions, flows, runs,
-// reviews, credits, usage, assets }, each a promise; periodFor(days); and
-// mediaHub(hub, { orgName, mediaHubTag }), the media hub for the Assets tab.
+// reviews, credits, usage, assets }, each a promise; periodFor(days);
+// mediaHub(hub, { orgName, mediaHubTag }), the media hub for the Assets tab;
+// and cmsHubId(hub, { orgName }), the hub's GraphQL id for the Automation tab.
 
 ;(function () {
   "use strict"
@@ -257,7 +258,18 @@
       return created >= before && created < windowStart
     })
     const count = (list, status) => list.filter((run) => run.status === status).length
-    const finished = recent.filter((run) => ["COMPLETE", "FAILED", "ABORTED", "EXPIRED"].includes(run.status)).length
+    const isFinished = (run) => ["COMPLETE", "FAILED", "ABORTED", "EXPIRED"].includes(run.status)
+    const finished = recent.filter(isFinished).length
+    // Per flow id, for the Automation sub-tab's Flows table.
+    const perFlow = new Map()
+    recent.forEach((run) => {
+      if (!run.flow) return
+      const entry = perFlow.get(run.flow.id) || { runs: 0, finished: 0, succeeded: 0 }
+      entry.runs++
+      if (isFinished(run)) entry.finished++
+      if (run.status === "COMPLETE") entry.succeeded++
+      perFlow.set(run.flow.id, entry)
+    })
     // Runs of flows no longer in the list (deleted) don't count here.
     const byFlow = new Map()
     recent.forEach((run) => {
@@ -285,6 +297,7 @@
       waiting: waitingList.items.length,
       waitingMore: waitingList.more,
       busiest: busiest ? busiest[0] : null,
+      perFlow, // flow id -> { runs, finished, succeeded } in the period
     }
   }
 
@@ -437,30 +450,62 @@
 
   // days: the Summary's period, 7 or 30. Groups that depend on it are kept
   // per period too, so switching back is instant.
+  // Each group is a getter, so a caller only loads the groups it reads (the
+  // Automation sub-tab reads just runs and reviews).
   function load(hub, { orgName, mediaHubTag, days = 7 }) {
     const period = periodFor(days)
-    const ctx = remember(`context:${hub.id}`, () => context(hub, orgName))
-    const flowsLoaded = ctx.then((c) => remember(`flows:${hub.id}`, () => flows(c)))
+    const ctx = () => hubContext(hub, orgName)
+    const flowsLoaded = () => ctx().then((c) => remember(`flows:${hub.id}`, () => flows(c)))
     return {
-      content: remember(`content:${hub.id}:${days}`, async () => content(hub, await host().currentUserId(), period)),
-      editions: remember(`editions:${hub.id}`, () => editions(hub)),
-      flows: flowsLoaded,
-      runs: ctx.then((c) => remember(`runs:${hub.id}:${days}`, () => runs(c, flowsLoaded, period))),
-      reviews: ctx.then((c) => remember(`reviews:${hub.id}`, () => reviews(c))),
-      credits: ctx.then((c) => remember(`credits:${c.orgId}`, () => credits(c))),
-      usage: ctx.then((c) => remember(`usage:${c.orgId}:${days}`, () => usage(c, period))),
-      assets: ctx.then((c) => {
-        const mediaHub = mediaHubFor(c, mediaHubTag)
-        return remember(`assets:${mediaHub.id}:${days}`, () => assets(mediaHub.id, period))
-      }),
+      get content() {
+        return remember(`content:${hub.id}:${days}`, async () => content(hub, await host().currentUserId(), period))
+      },
+      get editions() {
+        return remember(`editions:${hub.id}`, () => editions(hub))
+      },
+      get flows() {
+        return flowsLoaded()
+      },
+      get runs() {
+        return ctx().then((c) => remember(`runs:${hub.id}:${days}`, () => runs(c, flowsLoaded(), period)))
+      },
+      get reviews() {
+        return ctx().then((c) => remember(`reviews:${hub.id}`, () => reviews(c)))
+      },
+      get credits() {
+        return ctx().then((c) => remember(`credits:${c.orgId}`, () => credits(c)))
+      },
+      get usage() {
+        return ctx().then((c) => remember(`usage:${c.orgId}:${days}`, () => usage(c, period)))
+      },
+      get assets() {
+        return ctx().then((c) => {
+          const mediaHub = mediaHubFor(c, mediaHubTag)
+          return remember(`assets:${mediaHub.id}:${days}`, () => assets(mediaHub.id, period))
+        })
+      },
     }
   }
 
   // The media hub that goes with this hub ({ id, tag }), for the Assets
   // sub-tab; the same lookup as the Summary's asset figures.
   function mediaHub(hub, { orgName, mediaHubTag }) {
-    return remember(`context:${hub.id}`, () => context(hub, orgName)).then((c) => mediaHubFor(c, mediaHubTag))
+    return hubContext(hub, orgName).then((c) => mediaHubFor(c, mediaHubTag))
   }
 
-  globalThis.AmplienceDashboardHomeFigures = { load: load, periodFor: periodFor, mediaHub: mediaHub }
+  // The hub's GraphQL id, for the Automation sub-tab's own queries.
+  function cmsHubId(hub, { orgName }) {
+    return hubContext(hub, orgName).then((c) => c.cmsHubId)
+  }
+
+  function hubContext(hub, orgName) {
+    return remember(`context:${hub.id}`, () => context(hub, orgName))
+  }
+
+  globalThis.AmplienceDashboardHomeFigures = {
+    load: load,
+    periodFor: periodFor,
+    mediaHub: mediaHub,
+    cmsHubId: cmsHubId,
+  }
 })()

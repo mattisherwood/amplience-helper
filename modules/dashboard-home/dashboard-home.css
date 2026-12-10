@@ -1305,6 +1305,158 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__thumb {
   background: var(--amplience-dashboard-home-tint);
 }
 
+/* Automation sub-tab (automation.js): the Flows table, under the two panels.
+   Rows like the panels' list rows (a line between them, the whole row a
+   click target), numbers right-aligned in tabular figures. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows-card {
+  margin-top: var(--mantine-spacing-md);
+}
+
+/* On a narrow pane the table scrolls sideways rather than squashing. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows-card
+  .amplience-dashboard-home__panel-body {
+  overflow-x: auto;
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__flows {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--amplience-font-size-body-2, 13px);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  th {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-caption, 12px);
+  font-weight: var(--amplience-font-weight-regular, 400);
+  text-align: left;
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  td {
+  padding: var(--mantine-spacing-sm);
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  color: var(--mantine-color-text);
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  tr:last-child
+  td {
+  border-bottom: 0;
+}
+
+/* The flow's name takes the spare width and is cut short if it must be. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  td:first-child {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  th:first-child,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  td:first-child {
+  padding-left: 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  th:last-child,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  td:last-child {
+  padding-right: 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  .amplience-dashboard-home__cell-number {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  tr.is-clickable {
+  cursor: pointer;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  tr.is-clickable:hover
+  td {
+  background: var(
+    --mantine-color-default-hover,
+    var(--amplience-dashboard-home-tint)
+  );
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  tr.is-clickable:hover
+  .amplience-dashboard-home__row-title {
+  color: var(--mantine-color-primary-7, #0374dd);
+}
+
+/* Succeeded: red at 0% through orange and yellow to green at 100%. The rate
+   (0-100, set on the cell) turns the hue from 27 to 145 at a fixed oklch
+   lightness, so every step reads alike: at least 4.6:1 on the light card
+   and 7.7:1 on the dark one (checked 2026-12-10). The figure carries the
+   meaning; the colour just makes it quick to scan. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flows
+  td.amplience-dashboard-home__success {
+  --amplience-dashboard-home-success-lightness: 0.55;
+  --amplience-dashboard-home-success-chroma: 0.15;
+  color: oklch(
+    var(--amplience-dashboard-home-success-lightness)
+      var(--amplience-dashboard-home-success-chroma)
+      calc(27 + var(--amplience-dashboard-home-success, 0) * 1.18)
+  );
+  font-weight: var(--amplience-font-weight-semibold, 600);
+}
+
+html[data-amplience-dashboard-home="enabled"][data-mantine-color-scheme="dark"]
+  .amplience-dashboard-home__flows
+  td.amplience-dashboard-home__success {
+  --amplience-dashboard-home-success-lightness: 0.8;
+  --amplience-dashboard-home-success-chroma: 0.13;
+}
+
+/* Disabled is muted, Quarantined (the platform stopped it) in the error
+   colour; Enabled in the text colour. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flow-status[data-status="disabled"] {
+  color: var(--amplience-dashboard-home-muted);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__flow-status[data-status="quarantined"] {
+  color: var(--mantine-color-error, #fa5252);
+  font-weight: var(--amplience-font-weight-semibold, 600);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__table-note {
+  margin: var(--mantine-spacing-xs) 0 0;
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-caption, 12px);
+}
+
 /* A filter pill's place (the Assigned content filters, the content report's
    repository filter): the height of the real one (a 13px line + 4px padding
    above and below). */

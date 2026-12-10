@@ -8,7 +8,7 @@
 // default) followed by the hub's own Dashboard-category extensions. Overview
 // has sub-tabs inside the page: Summary (dashboard-home.summary.js), Content
 // (dashboard-home.content.js), Assets (dashboard-home.assets.js) and
-// Automation.
+// Automation (dashboard-home.automation.js).
 //
 // The view is kept in the URL hash, so Back/Forward, reloads and links work:
 //   #overview             Overview, Summary sub-tab (last 7 days)
@@ -250,7 +250,9 @@
     })
   }
 
-  function renderSubTab(body, select) {
+  // options: passed on from select(), e.g. { tab } for the Automation
+  // sub-tab's Needs attention panel.
+  function renderSubTab(body, select, options) {
     body.replaceChildren()
     if (subTabId === "summary") {
       globalThis.AmplienceDashboardHomeSummary.render(body, model.hub, { open: select, days })
@@ -259,7 +261,7 @@
     } else if (subTabId === "assets") {
       globalThis.AmplienceDashboardHomeAssets.render(body, model.hub)
     } else {
-      body.appendChild(el("p", "amplience-dashboard-home__message", "Coming soon."))
+      globalThis.AmplienceDashboardHomeAutomation.render(body, model.hub, options)
     }
   }
 
@@ -269,14 +271,14 @@
     const page = el("div", "amplience-dashboard-home__scroll")
     const head = el("div", "amplience-dashboard-home__page-head")
     const body = el("div", "amplience-dashboard-home__page-body")
-    function select(id) {
+    function select(id, options) {
       if (id === subTabId) return
       subTabId = id
       writeHash(true)
       markSubTab(bar)
       markPeriod(periods)
       page.scrollTop = 0
-      renderSubTab(body, select)
+      renderSubTab(body, select, options)
     }
     function selectPeriod(count) {
       if (count === days) return

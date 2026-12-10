@@ -39,8 +39,9 @@
 // are its Flows link plus "/runs"), so they follow the app's routes; if a
 // link disappears, its tile or row just isn't clickable. The app keeps its
 // list filters out of the URL, so the lists open unfiltered. Assigned to you
-// opens the Content sub-tab, Asset publishes failed the Assets sub-tab (its
-// first list), and editions scroll to Scheduling.
+// opens the Content sub-tab, Asset publishes failed the Assets sub-tab and
+// the two flow run rows the Automation sub-tab (each on its own list), and
+// editions scroll to Scheduling.
 
 ;(function () {
   "use strict"
@@ -751,12 +752,16 @@
     const needs = needsYou([
       { key: "assigned", label: "Assigned to you", to: () => open("content") },
       { key: "reviews", label: "Reviews open", to: reviews },
-      { key: "waiting", label: "Flow runs waiting for input", to: runs },
+      {
+        key: "waiting",
+        label: "Flow runs waiting for input",
+        to: () => open("automation", { tab: "waiting" }),
+      },
       {
         key: "failed",
         label: `Flow runs failed in the last ${daysText(days)}`,
         alert: true,
-        to: runs,
+        to: () => open("automation", { tab: "failed" }),
       },
       {
         key: "publishFailed",

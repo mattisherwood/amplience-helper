@@ -31,8 +31,8 @@
 //    shared with the summary and content scripts so they all look alike
 //  - appLink(href, text, className), clickableRow(item, link): in-app links
 //    and whole-row click areas, shared with the summary script
-//  - card, tabBar, pagedList, row, timeAgo: the panels' building blocks,
-//    shared with the assets script so its panels match these
+//  - card, tabBar, pagedList, row, timeAgo, statusIcon: the panels' building
+//    blocks, shared with the assets and automation scripts so theirs match
 
 ;(function () {
   "use strict"
@@ -68,6 +68,13 @@
     PUBLISHING: { label: "Publishing", parts: CLOCK("#e0a93b") },
     PUBLISHED: { label: "Published", parts: [[CLOUD, GREEN, GREEN], [TICK, "none", "#fff"]] },
     FAILED: { label: "Failed", parts: [[CIRCLE, "none", "#e5707a"], ["M12 8v4.5M12 15.75v.25", "none", "#e5707a"]] },
+    // Workforce flow runs: status (FAILED as above)
+    COMPLETE: { label: "Complete", parts: [[CIRCLE, "none", GREEN], ["M8.5 12.5l2.5 2.5 4.5-5", "none", GREEN]] },
+    PAUSED: { label: "Waiting for input", parts: [[CIRCLE, "none", "#e0a93b"], ["M10 9v6M14 9v6", "none", "#e0a93b"]] },
+    RUNNING: { label: "Running", parts: CLOCK("#5b8bd9") },
+    QUEUED: { label: "Queued", parts: CLOCK(GREY) },
+    ABORTED: { label: "Aborted", parts: [[CIRCLE, "none", GREY], ["M9 12h6", "none", GREY]] },
+    EXPIRED: { label: "Expired", parts: [[CIRCLE, "none", GREY], ["M9 12h6", "none", GREY]] },
   }
 
   function el(tag, className, text) {
@@ -190,7 +197,11 @@
     if (icon) item.appendChild(icon)
     const main = el("div", "row-main")
     main.append(title)
-    if (subtitle) main.appendChild(el("span", "row-subtitle", subtitle))
+    if (subtitle) {
+      const line = el("span", "row-subtitle")
+      line.append(subtitle) // text, or a node
+      main.appendChild(line)
+    }
     const side = el("div", "row-side")
     if (status) side.appendChild(status)
     if (meta) side.appendChild(meta)
@@ -668,5 +679,6 @@
     pagedList: pagedList,
     row: row,
     timeAgo: timeAgo,
+    statusIcon: statusIcon,
   }
 })()
