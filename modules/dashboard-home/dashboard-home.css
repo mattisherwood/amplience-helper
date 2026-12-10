@@ -820,6 +820,28 @@ html[data-amplience-dashboard-home="enabled"]
   font-size: var(--amplience-font-size-body-2, 13px);
 }
 
+/* A stat tile's comparison: chevron and percentage in the text colour (not
+   red or green: up or down isn't good or bad here), then "vs. previous ..."
+   in the note's muted colour. */
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__change {
+  color: var(--mantine-color-text);
+  font-weight: var(--amplience-font-weight-semibold, 600);
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__change-icon {
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 1px;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__stat-value {
   margin: 4px 0 2px;

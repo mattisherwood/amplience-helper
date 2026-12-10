@@ -116,15 +116,34 @@
   const share = (part, whole) =>
     part > 0 && part / whole < 0.005 ? "<1%" : percent(part, whole)
 
-  // Compared with the same number of days before, in words. Neutral on
+  // Up or down a chevron, drawn like the app's (Tabler) icons.
+  function chevron(up) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+    svg.setAttribute("viewBox", "0 0 24 24")
+    svg.setAttribute("role", "img")
+    svg.setAttribute("aria-label", up ? "Up" : "Down")
+    svg.setAttribute("class", "amplience-dashboard-home__change-icon")
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path")
+    path.setAttribute("d", up ? "M6 15l6 -6l6 6" : "M6 9l6 6l6 -6")
+    svg.appendChild(path)
+    return svg
+  }
+
+  // Compared with the same number of days before into a tile's note:
+  // "⌄ 37% vs. previous 7 days", or in words when there's no percentage.
+  // The chevron and figure are in the text colour, not red or green, on
   // purpose: more isn't always better (failures) or worse.
-  function change(now, before, days) {
-    const previous = `the ${daysText(days)} before`
-    if (!now && !before) return `Same as ${previous}`
-    if (!before) return `None in ${previous}`
-    const difference = Math.round(((now - before) / before) * 100)
-    if (!difference) return `Same as ${previous}`
-    return `${difference > 0 ? "Up" : "Down"} ${Math.abs(difference)}% on ${previous}`
+  function change(node, now, before, days) {
+    const previous = `previous ${daysText(days)}`
+    const difference = before && Math.round(((now - before) / before) * 100)
+    if (!difference) {
+      fill(node, `${now && !before ? "None in" : "Same as"} the ${previous}`)
+      return
+    }
+    const figure = el("span", "change")
+    figure.append(chevron(difference > 0), `${Math.abs(difference)}%`)
+    node.title = ""
+    node.replaceChildren(figure, ` vs. ${previous}`)
   }
 
   // "2026-12" -> "1 January", when the credit allowance renews.
@@ -526,7 +545,7 @@
       (c) => {
         activityRows.edited.show(c.daily)
         fill(tiles.edited.value, number(c.edited))
-        fill(tiles.edited.note, change(c.edited, c.editedBefore, days))
+        change(tiles.edited.note, c.edited, c.editedBefore, days)
         if (c.assignedToMe === null)
           fail(needs.assigned.node, new Error("Couldn't tell who you are."))
         else needs.assigned.set(c.assignedToMe)
@@ -573,12 +592,9 @@
       (f) => {
         activityRows.runs.show(f.daily, f.runsBeforeMore)
         fill(tiles.runs.value, orMore(f.runs, f.runsMore))
-        fill(
-          tiles.runs.note,
-          f.finished
-            ? `${percent(f.succeeded, f.finished)} succeeded`
-            : change(f.runs, f.runsBefore, days),
-        )
+        if (f.finished)
+          fill(tiles.runs.note, `${percent(f.succeeded, f.finished)} succeeded`)
+        else change(tiles.runs.note, f.runs, f.runsBefore, days)
         needs.waiting.set(f.waiting, f.waitingMore)
         needs.failed.set(f.failed, f.runsMore)
         fill(
@@ -639,7 +655,7 @@
       (a) => {
         activityRows.added.show(a.daily)
         fill(tiles.added.value, number(a.added))
-        fill(tiles.added.note, change(a.added, a.addedBefore, days))
+        change(tiles.added.note, a.added, a.addedBefore, days)
         needs.publishFailed.set(a.publishFailed)
         fill(
           cards.assets.lines[0],
