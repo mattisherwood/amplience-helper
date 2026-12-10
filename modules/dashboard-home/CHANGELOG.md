@@ -1,5 +1,13 @@
 # Dashboard Home Changelog
 
+## 2026-12-10 (extension v2.14.0)
+
+### Added
+
+- AI briefing (`dashboard-home.briefing.js`): a "Brief me" button beside the Summary's headline sends the Summary's figures to the app's own AI assistant, and shows its answer in a "Your briefing" card under the headline: a status (All good / Worth watching / Needs attention), a one-line headline and up to four concerns, each linking to where that work is done. One request without tools (about 1.4s and 0.012 AI credits, measured 2026-12-10), only on a click; the answer is kept for the rest of the day per hub and period. Text only, never HTML from the model. Has its own option, `dashboardHomeBriefingEnabled` (on by default).
+- The host gains `assistant(orgId, body)`, for the assistant's gateway (`/assistant/<org id>/v1/responses`; not a public API), reading its event stream to the end.
+- Figures: reviews also give their count per status, flows how many are quarantined, and runs which flows failed (for the briefing). `load()` also returns `context` (the organisation and hub ids).
+
 ## 2026-12-10 (extension v2.13.0)
 
 ### Changed

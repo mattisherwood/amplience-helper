@@ -3,7 +3,8 @@
 // The landing view: content operations across CMS, DAM and Workforce for the
 // hub chosen in the hub picker (AI credits are organisation-wide). Laid out as
 //
-//  - a one-sentence headline
+//  - a one-sentence headline, beside the "Brief me" button, and the AI
+//    briefing it asks for (dashboard-home.briefing.js) under them
 //  - four stat tiles: content edited, assets added, flow runs, AI credits used
 //  - "Needs you" (things waiting on someone) next to daily activity
 //  - one card per product (CMS, DAM, Workforce, AI usage), each linking to its
@@ -822,7 +823,23 @@
     const bottom = el("div", "summary-row")
     bottom.append(scheduling, panels.updates())
 
-    summary.append(headlineNode, stats, middle, products, bottom)
+    // The AI briefing: each concern links where its area's work is done.
+    const areaLinks = {
+      content: () => open("content"),
+      reviews,
+      assets: () => open("assets"),
+      automation: () => open("automation"),
+      scheduling: toScheduling,
+    }
+    const briefing = globalThis.AmplienceDashboardHomeBriefing.render(hub, {
+      days,
+      link: (area, text, className) =>
+        areaLinks[area] ? linkTo(areaLinks[area], text, className) : null,
+    })
+    const intro = el("div", "intro")
+    intro.append(headlineNode, briefing.button)
+
+    summary.append(intro, briefing.card, stats, middle, products, bottom)
     container.replaceChildren(summary)
     if (!hub) return
 
@@ -831,6 +848,7 @@
       mediaHubTag: mediaHubTag(),
       days,
     })
+    briefing.use(figures)
     show(figures, {
       days,
       tiles,

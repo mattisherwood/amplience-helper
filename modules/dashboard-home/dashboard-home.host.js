@@ -455,6 +455,64 @@
     return body.data
   }
 
+  // One request to the app's AI assistant, without tools: the same gateway
+  // the assistant panel uses (verified 2026-12-10, not a public API), an
+  // OpenAI-style Responses API at /assistant/<org id>/v1/responses, charged
+  // to the organisation's AI credits. body: { instructions, input, text, ... }
+  // (model is filled in). The gateway always answers as a server-sent event
+  // stream, so this waits for the end and resolves to the reply's text.
+  async function assistant(orgId, body) {
+    let result
+    try {
+      result = await callApi(
+        "POST",
+        "/assistant/" + encodeURIComponent(orgId) + "/v1/responses",
+        Object.assign({ model: "assistant-gateway", store: false }, body),
+        API_ORIGIN,
+      )
+    } catch (error) {
+      // The gateway's errors are { error: { message } } or plain text.
+      const data = error && error.data
+      const message =
+        (data && data.error && data.error.message) ||
+        (typeof data === "string" && data) ||
+        null
+      throw message ? apiError(error.status, message) : error
+    }
+
+    const text = typeof result.data === "string" ? result.data : ""
+    const events = text
+      .split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .map((line) => {
+        try {
+          return JSON.parse(line.slice(6))
+        } catch (error) {
+          return null
+        }
+      })
+      .filter(Boolean)
+    const failed = events.find((event) => event.type === "response.failed" || event.type === "error")
+    if (failed) {
+      const reason = (failed.response && failed.response.error) || failed.error || failed
+      throw apiError(result.status, reason.message || "The assistant couldn't answer.")
+    }
+    // The finished reply, or (if that event is missing) its pieces.
+    const done = events.find((event) => event.type === "response.completed")
+    const output = done
+      ? (done.response.output || [])
+          .flatMap((item) => item.content || [])
+          .filter((part) => part.type === "output_text")
+          .map((part) => part.text)
+          .join("")
+      : events
+          .filter((event) => event.type === "response.output_text.delta")
+          .map((event) => event.delta)
+          .join("")
+    if (!output) throw apiError(result.status, "The assistant sent back an empty answer.")
+    return output
+  }
+
   // Call the DAM API for one media hub (its uuid, not the GraphQL id): a
   // POST with a body, a GET without one.
   async function dam(path, body, mediaHubId) {
@@ -499,6 +557,7 @@
     findHub: findHub,
     graphql: graphql,
     dam: dam,
+    assistant: assistant,
     listDashboards: listDashboards,
     sandboxFor: sandboxFor,
     connect: connect,
