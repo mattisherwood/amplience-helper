@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.14.0 - 2026-12-10
+
+### Summary
+
+The new dashboard can brief you: click "Brief me" and Amplience's own AI assistant reviews the Summary's figures and tells you how things stand and what needs looking at.
+
+### Module Highlights
+
+- Dashboard Home: A "Brief me" button beside the Summary's headline. The briefing says whether things are all good, worth watching or need attention, in a sentence, then lists up to four things to look at, each a link to where that work is done. It uses a small amount of your organisation's AI credits (about 0.01 per briefing), only when you click, and is kept until the end of the day. It can be turned off on the options page.
+
 ## v2.13.0 - 2026-12-10
 
 ### Summary

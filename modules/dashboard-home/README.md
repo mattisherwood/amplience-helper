@@ -13,6 +13,8 @@ Use either:
 
 The setting key is `dashboardHomeEnabled` in `chrome.storage.sync`. This module defaults to on. It responds to the toggle live, without a page reload.
 
+The Summary's "Brief me" AI briefing has its own setting, on the options page only: **"Brief me" AI briefing** (`dashboardHomeBriefingEnabled`, on by default, shown while Dashboard Home is on). It also responds live.
+
 ## What It Does
 
 - Stops the redirect from `/<username>` to the content list, so the URL stays put
@@ -96,7 +98,7 @@ The first header tab, "Overview", is built into the module (not an extension), s
 
 `dashboard-home.summary.js` (exposed as `globalThis.AmplienceDashboardHomeSummary.render(container, hub, { open, days })`, where `open(subTabId)` switches sub-tab and `days` is the period, 7 by default) draws the landing view:
 
-- a one-sentence headline
+- a one-sentence headline, with the "Brief me" button on its right, and the AI briefing card under them once asked for (see [AI briefing](#ai-briefing))
 - four stat tiles: Content edited, Assets added, Flow runs, AI credits used
 - "Needs you" (assigned to you, reviews open, flow runs waiting for input or failed, content changed since last published, editions starting soon) next to an Activity chart
 - one card per product (Content, Assets, Automation, AI usage), each linking to its sub-tab
@@ -141,9 +143,9 @@ The pages come from the icon bar's own links (`[data-testid="icon-bar-link-conte
 | --- | --- | --- |
 | content | `POST /hubs/{id}/content-items/facet` (ENUM `schema`, `assignees`, `publishingStatus`; DATE `lastModifiedDate` ranges) | Items edited in the period and the one before, assigned to you, total, published at latest version (`LATEST`), changed since published (`EARLIER`) |
 | editions | `GET /editions/search/findByDate` (`rangeStart=now`, `bounded=true`) | Editions starting in the next 48 hours |
-| flows | GraphQL `cmsHub.contentFlows` | Flows, how many enabled, their labels by id |
-| runs | GraphQL `cmsHub.contentFlowRuns` | Runs in the period and the one before, succeeded / finished, failed, waiting (`PAUSED`, any age), the busiest flow (named from `flows`) |
-| reviews | GraphQL `cmsHub.contentReviewTaskFacets(facets: [STATUS])` | Open reviews (`OPEN` + `CHECKED_OUT`) |
+| flows | GraphQL `cmsHub.contentFlows` | Flows, how many enabled or quarantined, their labels by id |
+| runs | GraphQL `cmsHub.contentFlowRuns` | Runs in the period and the one before, succeeded / finished, failed, waiting (`PAUSED`, any age), the busiest flow and the flows with failed runs (named from `flows`) |
+| reviews | GraphQL `cmsHub.contentReviewTaskFacets(facets: [STATUS])` | Open reviews (`OPEN` + `CHECKED_OUT`), and the count per status (for the AI briefing) |
 | credits | GraphQL `organization.creditBalance` | AI credits used, left and allowance this month, when it renews |
 | usage | GraphQL `organization.creditTransactionReport(input: { year, month, format: JSON })`, then its signed `reportURL` | Credits per day over Activity's days (this month's report, plus each earlier month those days reach into) and per feature this month |
 | assets | DAM API `POST /assets/facets` (enum `type`, `publishStatus`; queries on `created`, `lastPublish.status`, alt text) | Assets added in the period and the one before, total, published, failed publishes, images with alt text |
@@ -155,6 +157,24 @@ The pages come from the icon bar's own links (`[data-testid="icon-bar-link-conte
 - **A run's flow is asked for by `id` only.** Asking for `flow { label }` makes the API answer with `cmsHub: null` and no error on some hubs (verified 2026-12-10 on two busy hubs; others are fine), so labels come from the flows list, and a run whose flow isn't in it (deleted) doesn't count towards "Most runs". Any GraphQL answer with no hub now fails with "The API sent back nothing for this hub." rather than a TypeError. Runs load apart from flows, so a problem with runs leaves the flow count showing.
 - **Flow runs** have no date filter or total: they're read newest first, 50 a page, until a page reaches back past twice the period (at least 14 days), capped at 10 pages for periods up to 7 days and 20 beyond (1,000 runs). If the cap cuts a window short its count shows with a "+". A null `statuses` filter makes the API answer "User is not authenticated", so the all-runs query leaves the filter out.
 - The host gained `graphql(query, variables, allowPartial)` and `dam(path, body, mediaHubId)` for these. The DAM API's QA host (`dam-api.amplience-qa.net`) follows the pattern of the others but hasn't been verified.
+
+### AI briefing
+
+`dashboard-home.briefing.js` (exposed as `globalThis.AmplienceDashboardHomeBriefing.render(hub, { days, link })`, returning `{ button, card, use(figures) }`) adds a "Brief me" button to the right of the Summary's headline. Clicking it sends the Summary's figures to the app's own AI assistant and shows the answer in a "Your briefing" card between the headline and the stat tiles: a status pill (All good / Worth watching / Needs attention), a one-sentence headline, up to four concerns with a severity dot (critical in the error colour, warning amber, info muted), and "Couldn't check: …" for any figure group that failed to load. Each concern links to where its area's work is done, the Summary's choice via `link(area, text, className)`: content, assets and automation open their sub-tabs, reviews the app's Reviews page, scheduling scrolls to Scheduling; credits has no link.
+
+Placed at the top because it summarises the whole page and its height varies (from nothing to four wrapped lines); in the Needs you / Activity row it would squeeze Activity's bars and make the row's height jump.
+
+**The request.** One call, no tools: the assistant gets the figures as JSON (with self-explaining names, e.g. `changedSinceLastPublished`, lower bounds flagged, failed groups listed in `notChecked`) and instructions to use only those figures, and answers to a JSON schema (`text.format: json_schema`, strict): `{ status, headline, concerns: [{ area, severity, text }] }`. The reply is checked (unknown areas and extra concerns are dropped) and shown as text only (`textContent`): never HTML or links from the model. It asks for an answer in the browser's language (`navigator.language`).
+
+It goes through the host's `assistant(orgId, body)`: `POST https://api.amplience.net/assistant/<org GraphQL id>/v1/responses`, `model: "assistant-gateway"`, the signed-in user's token. This is the gateway the app's own assistant panel uses (found in the app bundle, verified 2026-12-10); it isn't a public API and its address could change. It takes an OpenAI-style Responses API request and always answers as a server-sent event stream, so `assistant()` reads the whole stream and takes the text from the `response.completed` event (falling back to the `output_text.delta` pieces). Gateway errors (`{ error: { message } }` or plain text) come back in the usual `{ status, data: { errors } }` shape, so the card shows "Couldn't write a briefing: <reason>" (e.g. "Caller does not have access to the requested organisation").
+
+Measured 2026-12-10: about 1.4s and 0.012 AI credits per briefing (shown in the credit report as "Assistant Gateway /v1/responses (assistant-api)", so the AI usage card counts it under Assistant). For comparison, one step of the assistant panel answering a similar question with its tools cost about 0.3 credits.
+
+**Cost control.** It never runs by itself, only on a click. The answer is kept in `chrome.storage.local` (`dashboardHomeBriefings`, keyed `<hub id>:<days>`) until the end of the day, so the dashboard shows it again for free and the button reads "Refresh briefing"; entries from earlier days are dropped on the next save. A briefing for 7 days isn't shown for 30.
+
+**On/off:** the script sets `data-amplience-dashboard-home-briefing="enabled"` on `<html>` from `dashboardHomeBriefingEnabled` (default on) and follows changes; the CSS hides the button and card without it. `.panel` is a flex box, so the card's `[hidden]` needs its own `display: none`.
+
+The button borrows the header's assistant icon (`[data-testid="chat-panel-toggle"] svg`); without it the button is just text.
 
 The product cards borrow the app's own icons so they match: `[data-testid="icon-bar-link-content|assets|flows"] svg` from the icon bar, and `[data-testid="chat-panel-toggle"] svg` (the header's assistant button) for AI usage. If any of these disappear, that card shows no icon.
 

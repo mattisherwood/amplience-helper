@@ -20,6 +20,7 @@
     enhancedNamingEnabled: true,
     skipSplashScreenEnabled: false,
     dashboardHomeEnabled: true,
+    dashboardHomeBriefingEnabled: true,
     statusManagerEnabled: true,
     themingEnabled: true,
     themingHubs: {},
@@ -90,6 +91,12 @@
     "skipSplashScreenEnabled",
   )
   const dashboardHomeCheckbox = document.getElementById("dashboardHomeEnabled")
+  const dashboardHomeBriefingCheckbox = document.getElementById(
+    "dashboardHomeBriefingEnabled",
+  )
+  const dashboardHomeBriefingOption = document.getElementById(
+    "dashboardHomeBriefingOption",
+  )
   const statusManagerCheckbox = document.getElementById("statusManagerEnabled")
   const themingCheckbox = document.getElementById("themingEnabled")
   const themeControls = document.getElementById("themeControls")
@@ -232,6 +239,9 @@
       enhancedNamingCheckbox.checked = settings.enhancedNamingEnabled
       skipSplashScreenCheckbox.checked = settings.skipSplashScreenEnabled
       dashboardHomeCheckbox.checked = settings.dashboardHomeEnabled
+      dashboardHomeBriefingCheckbox.checked =
+        settings.dashboardHomeBriefingEnabled
+      dashboardHomeBriefingOption.hidden = !settings.dashboardHomeEnabled
       statusManagerCheckbox.checked = settings.statusManagerEnabled
       themingCheckbox.checked = settings.themingEnabled
       themeControls.hidden = !settings.themingEnabled
@@ -261,6 +271,7 @@
         enhancedNamingEnabled: enhancedNamingCheckbox.checked,
         skipSplashScreenEnabled: skipSplashScreenCheckbox.checked,
         dashboardHomeEnabled: dashboardHomeCheckbox.checked,
+        dashboardHomeBriefingEnabled: dashboardHomeBriefingCheckbox.checked,
         statusManagerEnabled: statusManagerCheckbox.checked,
         themingEnabled: themingCheckbox.checked,
       },
@@ -384,6 +395,13 @@
       dashboardHomeCheckbox.checked = Boolean(
         changes.dashboardHomeEnabled.newValue,
       )
+      dashboardHomeBriefingOption.hidden = !changes.dashboardHomeEnabled.newValue
+    }
+
+    if (changes.dashboardHomeBriefingEnabled) {
+      dashboardHomeBriefingCheckbox.checked = Boolean(
+        changes.dashboardHomeBriefingEnabled.newValue,
+      )
     }
 
     if (changes.statusManagerEnabled) {
@@ -436,7 +454,11 @@
   thumbnailTabSkipCheckbox.addEventListener("change", saveSettings)
   enhancedNamingCheckbox.addEventListener("change", saveSettings)
   skipSplashScreenCheckbox.addEventListener("change", saveSettings)
-  dashboardHomeCheckbox.addEventListener("change", saveSettings)
+  dashboardHomeCheckbox.addEventListener("change", () => {
+    dashboardHomeBriefingOption.hidden = !dashboardHomeCheckbox.checked
+    saveSettings()
+  })
+  dashboardHomeBriefingCheckbox.addEventListener("change", saveSettings)
   statusManagerCheckbox.addEventListener("change", saveSettings)
   themingCheckbox.addEventListener("change", () => {
     themeControls.hidden = !themingCheckbox.checked

@@ -11,8 +11,8 @@
 //  - flows     Workforce flows, how many are enabled (GraphQL)
 //  - runs      flow runs in the period (and the one before, and per day),
 //              how many succeeded, failed or are waiting, the busiest flow
-//              (GraphQL)
-//  - reviews   open review tasks (GraphQL)
+//              and the flows that failed (GraphQL)
+//  - reviews   review tasks open, and counts by status (GraphQL)
 //  - credits   the organisation's AI credit balance this month (GraphQL)
 //  - usage     where and when AI credits went: per feature this month, per
 //              day (the organisation's credit reports)
@@ -38,8 +38,8 @@
 // refetch everything.
 //
 // Exposed as globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName,
-// mediaHubTag, days }), which returns { content, editions, flows, runs,
-// reviews, credits, usage, assets }, each a promise; periodFor(days);
+// mediaHubTag, days }), which returns { context, content, editions, flows,
+// runs, reviews, credits, usage, assets }, each a promise; periodFor(days);
 // mediaHub(hub, { orgName, mediaHubTag }), the media hub for the Assets tab;
 // and cmsHubId(hub, { orgName }), the hub's GraphQL id for the Automation tab.
 
@@ -230,6 +230,7 @@
       flows: flowList.items.length,
       flowsMore: flowList.more,
       enabled: flowList.items.filter((flow) => flow.status === "ENABLED").length,
+      quarantined: flowList.items.filter((flow) => flow.status === "QUARANTINED").length,
       labels,
     }
   }
@@ -277,6 +278,12 @@
       if (label) byFlow.set(label, (byFlow.get(label) || 0) + 1)
     })
     const busiest = Array.from(byFlow).sort((a, b) => b[1] - a[1])[0]
+    // The flows whose runs failed in the period, most failures first.
+    const failedByFlow = new Map()
+    recent.forEach((run) => {
+      const label = run.status === "FAILED" && run.flow && labels.get(run.flow.id)
+      if (label) failedByFlow.set(label, (failedByFlow.get(label) || 0) + 1)
+    })
     const daily = new Array(period.activity).fill(0)
     runList.items.forEach((run) => {
       const day = Math.floor((now - Date.parse(run.createdDate)) / DAY)
@@ -298,6 +305,7 @@
       waitingMore: waitingList.more,
       busiest: busiest ? busiest[0] : null,
       perFlow, // flow id -> { runs, finished, succeeded } in the period
+      failing: Array.from(failedByFlow, ([label, failed]) => ({ label, failed })).sort((a, b) => b.failed - a.failed),
     }
   }
 
@@ -314,7 +322,12 @@
     const open = counts
       .filter((entry) => entry.status === "OPEN" || entry.status === "CHECKED_OUT")
       .reduce((total, entry) => total + Number(entry.count), 0)
-    return { open }
+    // OPEN, CHECKED_OUT, COMPLETED, CANCELLED, EXPIRED -> count.
+    const byStatus = {}
+    counts.forEach((entry) => {
+      byStatus[entry.status] = (byStatus[entry.status] || 0) + Number(entry.count)
+    })
+    return { open, byStatus }
   }
 
   // ---- AI credits ----------------------------------------------------------
@@ -457,6 +470,10 @@
     const ctx = () => hubContext(hub, orgName)
     const flowsLoaded = () => ctx().then((c) => remember(`flows:${hub.id}`, () => flows(c)))
     return {
+      // { orgId, cmsHubId, mediaHubs }
+      get context() {
+        return ctx()
+      },
       get content() {
         return remember(`content:${hub.id}:${days}`, async () => content(hub, await host().currentUserId(), period))
       },
