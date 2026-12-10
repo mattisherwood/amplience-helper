@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.12.4 - 2026-12-10
+
+### Summary
+
+Flow cards look like flow cards again: the content card styling no longer leaks onto them.
+
+### Module Highlights
+
+- Style Patches: In the new UI's Flows list, the cards were squashed to the content cards' shape, lost their padding and had their "Last run" footer cut off. The content card styling now only applies to content and asset cards, and flow cards keep their own equal-height layout. Every card still shows a focus outline when you tab to it.
+
 ## v2.12.3 - 2026-12-10
 
 ### Summary
