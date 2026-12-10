@@ -1,6 +1,6 @@
 # Hotkeys Changelog
 
-## Unreleased (planned for extension v2.13.0)
+## 2026-12-10 (extension v2.13.0)
 
 ### Fixed
 
