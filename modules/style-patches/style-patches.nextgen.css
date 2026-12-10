@@ -26,15 +26,19 @@
     }
   }
 
-  /* Allow dynamic height on resource-cards */
-  [data-testid="resource-card-actions"] {
+  /* Flow cards: fill the grid cell, so cards in a row share a height,   */
+  /* with space above the "Last run" footer.                              */
+  /* Targets: flow cards are the resource cards with a `_bottomSection_`  */
+  /* footer (content and asset cards have none, so they're unaffected).   */
+  /* If the hashed class's prefix changes, flow cards size as natively.   */
+  [data-testid="resource-card-actions"]:has(
+      > [data-testid="resource-card-shell"] > [class*="_bottomSection_"]
+    ) {
     height: 100%;
   }
 
-  [data-testid="resource-card-shell"] {
+  [data-testid="resource-card-shell"]:has(> [class*="_bottomSection_"]) {
     height: 100%;
-    aspect-ratio: 300/240;
-    box-sizing: border-box;
 
     > [class*="_bottomSection_"] {
       margin-top: 1rem;
@@ -257,8 +261,17 @@
     background: var(--mantine-color-primary-2);
   }
 
-  /* Thumbnails */
-  [data-testid="resource-card-shell"] {
+  /* Thumbnail cards: content items (library and "Choose content") and   */
+  /* assets, i.e. the resource cards with a preview section. Flow cards   */
+  /* have none, so none of this applies to them.                          */
+  /* `:where()` keeps the specificity as it was before the scoping, so    */
+  /* the shared focus ring below still wins over the selected outline.   */
+  /* If Amplience drops the Card-section, these cards look as natively.   */
+  [data-testid="resource-card-shell"]:where(
+      :has(> .mantine-Stack-root > .mantine-Card-section)
+    ) {
+    aspect-ratio: 300/240;
+    box-sizing: border-box;
     position: relative;
     /* Hide the overflow so the border-radii show */
     /* and allow items to come in from far left   */
@@ -269,15 +282,6 @@
     &[data-selected="true"] {
       border-width: 1px;
       outline: solid 1px var(--mantine-color-primary-7);
-    }
-
-    /* Keyboard focus ring on the card itself. Natively it has none (its   */
-    /* outline-style stays `none` when focused). Matches Mantine's ring.   */
-    /* After the selected rule so it wins on a selected card, which still */
-    /* shows its inset blue border, so focus and selection stay distinct. */
-    &:focus-visible {
-      outline: 2px solid var(--mantine-primary-color-filled);
-      outline-offset: 2px;
     }
 
     > .mantine-Stack-root > .mantine-Flex-root {
@@ -424,6 +428,17 @@
         }
       }
     }
+  }
+
+  /* Keyboard focus ring on any resource card (content, asset or flow).  */
+  /* Natively a focused card shows no change (its outline-style stays    */
+  /* `none`). Matches Mantine's ring. After the thumbnail block, at the  */
+  /* same specificity, so it wins over a selected card's outline; the    */
+  /* selected card still shows its inset blue border, so focus and       */
+  /* selection stay distinct.                                            */
+  [data-testid="resource-card-shell"]:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
   }
 
   /* Dark fixes */
