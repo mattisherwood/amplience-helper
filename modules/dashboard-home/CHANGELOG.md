@@ -1,5 +1,23 @@
 # Dashboard Home Changelog
 
+## Unreleased (planned for extension v2.13.0)
+
+### Changed
+
+- The built-in dashboard tab is now "Overview" (was "Content overview"), still first and the default, followed by the hub's own dashboard extensions.
+- Overview has sub-tabs inside the page, in a header that stays put while the page scrolls: Summary (default), Content, Assets and Automation. They look like the app's own segmented controls.
+- The content report and the Assigned content and Recently edited panels moved to the Content sub-tab (`dashboard-home.overview.js` renamed to `dashboard-home.content.js`, now `AmplienceDashboardHomeContent`). Its "Content Operations Dashboard" heading is gone; the sub-tabs head the page instead.
+- Scheduling and Updates from Amplience moved to the Summary sub-tab. `AmplienceDashboardHomePanels.render` now draws only Assigned content and Recently edited; the other two are `scheduling(hub)` and `updates()`.
+
+### Added
+
+- Summary sub-tab (`dashboard-home.summary.js`): headline, four stat tiles (Content edited, Assets added, Flow runs, AI credits used), Needs you, Activity, and a card per product (Content, Assets, Automation, AI usage) linking to its sub-tab. The product cards use the app's own icons. Figures are skeletons for now (no data fetched yet); the same skeletons will show while data loads.
+- Assets and Automation sub-tabs, as "Coming soon." placeholders.
+- No more "Loading dashboards…": the Overview tab shows straight away, in outline with skeletons, while the hub is looked up, then fills in; the hub's own dashboards' tabs join it when they're listed.
+- If the hub's dashboard extensions can't be listed, Overview still works and a quiet "Hub dashboards unavailable" note (with the reason as a tooltip) follows its tab, instead of an error replacing the whole page. The host's `listDashboards(hubName)` is split into `findHub(hubName)` and `listDashboards(hub)` for this.
+- The chosen dashboard and sub-tab are kept in the URL hash (`#overview`, `#overview/content`, `#dashboard/<name>`), so Back/Forward moves between them, and reloads, bookmarks and links open the same view. Clicks add history entries; automatic changes (default view, falling back to Overview) replace the current one. Dashboard extensions are matched by registered name, so switching hub keeps one open if the new hub has one of the same name. The guard no longer treats back/forward input (mouse side buttons, Alt+Left/Right, Cmd+[ / ]) as the user leaving, so going back between views can't let the app's redirect through.
+- Loading skeletons on the Content sub-tab: the panels and report card show straight away in outline (skeleton rows, item count and empty donut rings) instead of "Loading report…", and fill in place. Every panel list (also Scheduling and Updates on Summary) shows skeleton rows on its first load.
+
 ## 2026-12-03 (extension v2.12.0)
 
 ### Changed

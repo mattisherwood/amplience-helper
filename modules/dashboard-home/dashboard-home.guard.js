@@ -50,11 +50,24 @@
 
   const LOGO_SELECTOR = '[data-testid="icon-bar:logo"]' // our own link to the dashboard
 
+  // Back/forward (a mouse's side buttons, Alt+Left/Right, Cmd+[ / ]) isn't
+  // input that should let a redirect through: going back to an earlier
+  // dashboard view (dashboard-home.js keeps the view in the URL hash) makes
+  // the router try its redirect again, and that must still be swallowed.
+  function isHistoryInput(event) {
+    if (event.type === "pointerdown") return event.button === 3 || event.button === 4
+    return (
+      (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) ||
+      (event.metaKey && (event.key === "[" || event.key === "]"))
+    )
+  }
+
   let lastUserInput = 0
   const noteInput = (event) => {
     // Clicking the logo navigates *to* the dashboard, so the redirect that
     // follows must not count as the user's own navigation.
     if (event.target.closest && event.target.closest(LOGO_SELECTOR)) return
+    if (isHistoryInput(event)) return
     lastUserInput = Date.now()
   }
   window.addEventListener(

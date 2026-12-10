@@ -2,7 +2,7 @@
 
 # Dashboard Home Module
 
-New UI only. Visiting your home page (`/<username>`) shows a placeholder dashboard instead of the app redirecting to the first repository's content list, and clicking the logo at the top of the icon bar takes you there.
+New UI only. Visiting your home page (`/<username>`) shows a dashboard instead of the app redirecting to the first repository's content list, and clicking the logo at the top of the icon bar takes you there.
 
 ## Enable Or Disable
 
@@ -16,7 +16,8 @@ The setting key is `dashboardHomeEnabled` in `chrome.storage.sync`. This module 
 ## What It Does
 
 - Stops the redirect from `/<username>` to the content list, so the URL stays put
-- Fills the page area with an embedded dashboard (currently the Content Audits app in its demo mode) and swaps the header's page tabs for example dashboard tabs (the app's own Content tab row is hidden meanwhile)
+- Fills the page area with the built-in **Overview** dashboard and swaps the header's page tabs for dashboard tabs: Overview first, then any Dashboard-category extensions registered on the hub (the app's own Content tab row is hidden meanwhile)
+- Overview has sub-tabs inside the page: **Summary** (content operations across CMS, DAM and Workforce for the selected hub), **Content** (the classic content report), **Assets** and **Automation**
 - Makes the logo clickable, going to `/<username>`
 - Leaves the icon bar, the hub picker and the AI button usable; choosing any icon-bar entry leaves the dashboard as normal
 - Shows the icon-bar's Content entry as inactive while on the dashboard
@@ -40,7 +41,7 @@ The redirect is client-side (verified 2026-11-18; the server returns 200): the r
 
 The app's router therefore believes it is on the content list while the URL says `/<username>`. That mismatch is why the placeholder is an overlay rather than a route, and it drives two details:
 
-- A replace that follows a real click or keypress is let through (so the user is never trapped), apart from clicks on the logo, which would otherwise let the redirect through.
+- A replace that follows a real click or keypress is let through (so the user is never trapped), apart from clicks on the logo, which would otherwise let the redirect through, and back/forward input (a mouse's side buttons, Alt+Left/Right, Cmd+[ / ]), since going back to an earlier dashboard view makes the router try its redirect again.
 - Clicking the icon-bar link for the page the router thinks it is already on does nothing in the app, so after a click on an icon-bar link, if the URL is still the dashboard 150ms later, the module routes to that link itself (`pushState` plus a `popstate` event, as the browser's back button does).
 
 ### Selectors
@@ -64,19 +65,56 @@ While the dashboard shows (`data-amplience-dashboard-home-active` on `<html>`), 
 
 The hub picker keeps the current page type when you switch hub, and on the dashboard the router believes it is on the content list, so it would navigate to the new hub's content list. The guard therefore also watches for a click on an option (`.mantine-Combobox-option`) while `[data-testid="hub-select"][data-expanded="true"]` exists, and for 1.5 s afterwards swallows both `pushState` and `replaceState` from the username root. It records the target hub in `data-amplience-dashboard-home-hub`, bumping `-hub-seq`, and `dashboard-home.js` follows it (reloading the tabs and report for the new hub). If either selector changes, a hub switch on the dashboard jumps to content as before.
 
-### Content overview (built-in dashboard)
+### The view in the URL
 
-`dashboard-home.overview.js` draws the first tab, "Content overview", which is also the default: the old UI's content report as six SVG donuts (content type, assigned to, status, publish status, last modified, locale) with the title in the middle and a tooltip (`label (count)`) on hover. It is built into the module, not an extension, so it appears on every hub.
+The chosen dashboard and sub-tab are kept in the URL hash, so Back/Forward, reloads, bookmarks and links all land on the same view:
+
+| Hash | View |
+| --- | --- |
+| `#overview` | Overview, Summary sub-tab |
+| `#overview/<sub-tab>` | Overview, another sub-tab (`content`, `assets`, `automation`) |
+| `#dashboard/<name>` | A dashboard extension, by its registered `name` |
+
+- Clicking a tab or sub-tab adds a history entry (`pushState`, keeping the router's `history.state`); automatic changes replace the current entry instead: writing the view into a URL that has none (arriving by the logo keeps the last view shown), and falling back to Overview when the hub has no dashboard by that name.
+- Extensions are named rather than identified: an extension's `id` is different on every hub it's registered on, but its `name` is unique within a hub and usually the same across hubs (schemas refer to extensions by name). So switching hub keeps a dashboard extension open if the new hub has one of the same name.
+- The hub isn't in the URL: the app's hub picker owns it, and a second source of truth could show one hub's figures under another's name.
+- Pushing a hash doesn't wake the app's router; Back/Forward fires `popstate`, which does, and the guard swallows the redirect it then tries. `sync()` follows the hash on `popstate` and on its poll.
+
+### Overview dashboard and its sub-tabs
+
+The first header tab, "Overview", is built into the module (not an extension), so it appears on every hub, and is the default. `dashboard-home.js` draws its page: a header row holding the sub-tabs, which stays at the top (`position: sticky`) while the sub-tab's content scrolls under it, then the selected sub-tab.
+
+- Sub-tabs: Summary (default), Content, Assets, Automation (the last two say "Coming soon." for now). They are buttons with `role="tab"`, styled like the app's own `SegmentedControl` (tinted track, the chosen one a white tile with `--mantine-shadow-xs`), but not built from its classes.
+- The chosen sub-tab is kept across hub switches and in the URL hash (see above), and switching scrolls back to the top.
+
+### Summary sub-tab
+
+`dashboard-home.summary.js` (exposed as `globalThis.AmplienceDashboardHomeSummary.render(container, hub, { open })`, where `open(subTabId)` switches sub-tab) draws the landing view:
+
+- a one-sentence headline
+- four stat tiles: Content edited, Assets added, Flow runs, AI credits used
+- "Needs you" (assigned to you, reviews open, flow runs waiting for input or failed, content changed since last published, editions starting soon) next to an Activity chart
+- one card per product (Content, Assets, Automation, AI usage), each linking to its sub-tab
+- Scheduling and Updates from Amplience (from `dashboard-home.panels.js`)
+
+No figures are fetched yet: every value is a skeleton (a pulsing `--amplience-dashboard-home-tint` bar, still under `prefers-reduced-motion`), and the same skeletons will stand in while real figures load, so the layout doesn't jump. Everything except AI credits will be for the hub chosen in the hub picker; AI credits are organisation-wide.
+
+The product cards borrow the app's own icons so they match: `[data-testid="icon-bar-link-content|assets|flows"] svg` from the icon bar, and `[data-testid="chat-panel-toggle"] svg` (the header's assistant button) for AI usage. If any of these disappear, that card shows no icon.
+
+### Content sub-tab
+
+`dashboard-home.content.js` (exposed as `globalThis.AmplienceDashboardHomeContent.render(container, hub)`) draws the page in outline straight away (the two panels with skeleton rows, the report card with a skeleton item count and an empty pulsing ring per chart), then fills each part in place as it loads. It is the old UI's content report as six SVG donuts (content type, assigned to, status, publish status, last modified, locale) with the title in the middle and a tooltip (`label (count)`) on hover. It is built into the module, not an extension, so it appears on every hub.
 
 - **Data:** one `POST /hubs/{id}/content-items/facet?query=status:"ACTIVE"` with ENUM facets (`schema`, `assignees`, `workflow.state`, `publishingStatus`, `locale`) plus four named DATE facets on `lastModifiedDate` (7/30/90/365 days; these are cumulative, so the script subtracts them into separate slices, and "Older" is the total minus the year). The total is the sum of the `schema` counts.
 - **Names:** content type labels from `/content-types` (`settings.label`, matched on `contentTypeUri`), workflow states from `/workflow-states`, users from the auth service's `/users` (via the host). Any of these failing just falls back to ids.
-- **Title:** an `<h1>` "Content Operations Dashboard" above the report card, inside the scrolling page area (shown once the report has loaded).
 - **Filter:** a native `<select>` styled as a pill ("Repository [ All ]"), top-right of the report body on the item-count row. Repositories come from `/content-repositories`; choosing one re-runs only the facet request with `contentRepositoryId:"<id>"` added to the query (names are fetched once), and the latest choice wins if you change it mid-load. No other filters yet.
 - **Colours:** largest slice first, clockwise from 12 o'clock; "none" slices (unassigned, no status, unpublished, not localised) are pale lavender; publish status and last modified use fixed colours.
 
-### Panels above the content report
+### Classic dashboard panels
 
-`dashboard-home.panels.js` (loaded before `dashboard-home.overview.js`, exposed as `globalThis.AmplienceDashboardHomePanels.render(container, hub, lookups)`) rebuilds the classic dashboard's other panels in a responsive 2-column grid above the report. It reuses the overview's lookups (type, state and user names; states carry their `color`).
+`dashboard-home.panels.js` (loaded before `dashboard-home.summary.js` and `dashboard-home.content.js`, exposed as `globalThis.AmplienceDashboardHomePanels`) rebuilds the classic dashboard's other panels. `render(container, hub, lookups)` puts Assigned content and Recently edited in a responsive 2-column grid above the content report, reusing the Content sub-tab's lookups (type, state and user names; states carry their `color`). `scheduling(hub)` and `updates()` return the Scheduling and Updates from Amplience panels, which sit at the bottom of the Summary sub-tab.
+
+Every list shows skeleton rows (shaped like an item row: icon, title over subtitle, side text) on its first load; later loads (Show more, a filter change) fade the current list instead. `skeleton(width, className)` and `skeletonCard(title)` are exported so the summary and content scripts use the same placeholders.
 
 | Panel | Source | Notes |
 | --- | --- | --- |
@@ -93,10 +131,11 @@ Not rebuilt: the classic dashboard's banner, the assignee avatars, and filtering
 
 ### Dashboard extensions host
 
-`dashboard-home.host.js` (loaded first, before `dashboard-home.panels.js`, `dashboard-home.overview.js` and `dashboard-home.js`, exposed as `globalThis.AmplienceDashboardHomeHost`) lets Dashboard-category extensions registered on the current hub run on the page until the app does it natively.
+`dashboard-home.host.js` (loaded first, before `dashboard-home.panels.js`, `dashboard-home.summary.js`, `dashboard-home.content.js` and `dashboard-home.js`, exposed as `globalThis.AmplienceDashboardHomeHost`) lets Dashboard-category extensions registered on the current hub run on the page until the app does it natively.
 
 - **Which hub:** the hub name from the last `/<username>/content|flows/<hub>` URL seen, or from the redirect the guard swallowed (`data-amplience-dashboard-home-hub` on `<html>`). No hub known: the page asks the user to open one first.
-- **Registry:** pages through `GET /v2/content/hubs` to match the hub by `name`, then lists its extensions and keeps `category: DASHBOARD` + `status: ACTIVE`. Each becomes a header tab. Sandbox flags and READ/EDIT permissions come from the registration's `settings`.
+- **Registry:** two steps, each cached per page (failures aren't, so they're retried next time). `findHub(name)` pages through `GET /v2/content/hubs` to match the hub by `name`; `listDashboards(hub)` lists its extensions and keeps `category: DASHBOARD` + `status: ACTIVE`. Each becomes a header tab after Overview. Sandbox flags and READ/EDIT permissions come from the registration's `settings`.
+- **Loading:** Overview's tab and page show straight away, in outline (skeletons, with no hub needed), while the hub is found; the page then fills in, and the extensions' tabs are added when they're listed. If the extension list fails, Overview keeps working and a quiet "Hub dashboards unavailable" note (the reason in its tooltip) follows its tab. If the hub itself can't be found, the page says so instead. When switching hub with an extension's tab open, the page stays empty until the new hub's list is in, then shows that extension if the hub has it, or Overview if not.
 - **Host protocol:** a hand-written version of the host side of `dc-extensions-sdk` / `message-event-channel` (`mc-name` handshake over a MessagePort, `mc-handshake`, `context-get`, `dc-management-sdk-js:request`). Anything else is rejected with 501.
 - **Auth:** API calls use the signed-in user's own Auth0 access token, read from localStorage (`getAccessToken`, same logic as `flows-webhooks.core.js`, duplicated on purpose). It is only ever used in this script's `fetch` calls; the extension sees responses, never the token. Requests are only sent to the Amplience API origins, and writes need the extension's Modify permission. Worth stating in the Web Store privacy disclosure.
 - **Known gaps:** `applicationNavigator` links point at the classic app (`allow-top-navigation` is needed for them to work); `sdk.users.list()` works (it reads the auth service's `/users`), but its GraphQL organisation-member lookup is rejected, so org members who are not in that list will be missing. Other GraphQL requests are unsupported.

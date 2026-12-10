@@ -8,8 +8,9 @@
 // payload }. Written by hand from that library's source (v1.2.0) so the
 // extension stays dependency-free.
 //
-// Exposed as globalThis.AmplienceDashboardHomeHost; dashboard-home.overview.js
-// and dashboard-home.js, listed after this file in manifest.json, use it.
+// Exposed as globalThis.AmplienceDashboardHomeHost; the panels, summary and
+// content scripts and dashboard-home.js, listed after this file in
+// manifest.json, use it.
 //
 // What it serves to an extension:
 //  - the handshake, then `context-get` (category DASHBOARD, hub, params)
@@ -188,41 +189,50 @@
 
   /* ------------------------------------------------------------- dashboards */
 
-  const dashboardCache = new Map()
-
-  // Resolves to { hub, dashboards }; the Dashboard-category extensions that
-  // are ACTIVE on the hub with that name (the hub's URL slug).
-  function listDashboards(hubName) {
-    if (!dashboardCache.has(hubName)) {
-      const request = loadDashboards(hubName)
-      // A failure shouldn't be remembered.
+  // Successful lookups are kept for the page's lifetime; a failure isn't
+  // remembered, so the next visit tries again.
+  function cached(cache, key, load) {
+    if (!cache.has(key)) {
+      const request = load()
       request.catch(function () {
-        dashboardCache.delete(hubName)
+        cache.delete(key)
       })
-      dashboardCache.set(hubName, request)
+      cache.set(key, request)
     }
 
-    return dashboardCache.get(hubName)
+    return cache.get(key)
   }
 
-  async function loadDashboards(hubName) {
-    const hubs = await listAll("/hubs", "hubs")
-    const hub = hubs.find(function (candidate) {
-      return candidate.name === hubName
+  const hubCache = new Map()
+  const dashboardCache = new Map()
+
+  // Resolves to { id, name, label } for the hub with that name (the hub's URL
+  // slug). Found separately from its dashboards, so the built-in Overview can
+  // work even if the extension list can't be loaded.
+  function findHub(hubName) {
+    return cached(hubCache, hubName, async function () {
+      const hubs = await listAll("/hubs", "hubs")
+      const hub = hubs.find(function (candidate) {
+        return candidate.name === hubName
+      })
+
+      if (!hub) {
+        throw new Error("Could not find this hub.")
+      }
+
+      return { id: hub.id, name: hub.name, label: hub.label }
     })
+  }
 
-    if (!hub) {
-      throw new Error("Could not find this hub.")
-    }
+  // Resolves to the Dashboard-category extensions that are ACTIVE on the hub.
+  function listDashboards(hub) {
+    return cached(dashboardCache, hub.id, async function () {
+      const extensions = await listAll(
+        "/hubs/" + encodeURIComponent(hub.id) + "/extensions",
+        "extensions",
+      )
 
-    const extensions = await listAll(
-      "/hubs/" + encodeURIComponent(hub.id) + "/extensions",
-      "extensions",
-    )
-
-    return {
-      hub: { id: hub.id, name: hub.name, label: hub.label },
-      dashboards: extensions
+      return extensions
         .filter(function (extension) {
           return extension.category === "DASHBOARD" && extension.status === "ACTIVE"
         })
@@ -231,14 +241,17 @@
           const settings = parseJson(extension.settings, {})
           return {
             id: extension.id,
+            // Unique within a hub, and usually the same wherever the extension
+            // is registered (schemas refer to it by name), unlike the id.
+            name: extension.name,
             label: extension.label || extension.name,
             url: extension.url,
             api: settings.API || {},
             sandbox: settings.SANDBOX || {},
             installationParams: parseJson(extension.parameters, {}),
           }
-        }),
-    }
+        })
+    })
   }
 
   // Same mapping as the app's own extension frames.
@@ -447,6 +460,7 @@
     currentUserId: currentUserId,
     listAll: listAll,
     listUsers: listUsers,
+    findHub: findHub,
     listDashboards: listDashboards,
     sandboxFor: sandboxFor,
     connect: connect,

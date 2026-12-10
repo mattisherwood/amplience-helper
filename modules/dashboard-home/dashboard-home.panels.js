@@ -1,6 +1,8 @@
-// Dashboard Home - panels above the content report (new UI only)
+// Dashboard Home - the classic dashboard's panels (new UI only)
 //
-// The classic dashboard's other panels, rebuilt for the Content overview tab:
+// The classic dashboard's other panels, rebuilt for the new UI. Assigned
+// content and Recently edited sit above the content report on the Content
+// sub-tab; Scheduling and Updates from Amplience sit on the Summary sub-tab:
 //
 //  - Assigned content: active items assigned to you (or another assignee),
 //    newest first, filterable by repository, assignee and status.
@@ -15,14 +17,18 @@
 //
 // API calls go through AmplienceDashboardHomeHost (dashboard-home.host.js) with
 // the signed-in user's token; ids are named with the lookups the content report
-// already loaded (dashboard-home.overview.js).
+// already loaded (dashboard-home.content.js).
 //
 // UX changes from the classic panels: filters are inline dropdowns that apply
 // at once (no filter dialog + Apply); lists grow with "Show more" instead of a
 // page-size picker; status pills show their full name; rows are links (so they
 // work with middle-click / open in new tab).
 //
-// Exposed as globalThis.AmplienceDashboardHomePanels.render(container, hub, lookups).
+// Exposed as globalThis.AmplienceDashboardHomePanels:
+//  - render(container, hub, lookups): Assigned content + Recently edited
+//  - scheduling(hub), updates(): those panels, each returned as an element
+//  - skeleton(width, className), skeletonCard(title): loading placeholders,
+//    shared with the summary and content scripts so they all look alike
 
 ;(function () {
   "use strict"
@@ -216,6 +222,40 @@
     return el("p", "message", text)
   }
 
+  // ---- loading placeholders ------------------------------------------------
+
+  // A grey bar standing in for text that hasn't loaded. width: any CSS length
+  // (default: the full line).
+  function skeleton(width, className) {
+    const bar = el("span", "skeleton")
+    if (className) bar.classList.add("amplience-dashboard-home__" + className)
+    bar.setAttribute("aria-hidden", "true")
+    if (width) bar.style.width = width
+    return bar
+  }
+
+  // Rows shaped like an item row (icon, title over subtitle, side text), with
+  // varied title widths so they don't read as one block.
+  function skeletonRows(count) {
+    const list = el("ul", "rows")
+    list.setAttribute("aria-hidden", "true")
+    for (let index = 0; index < count; index++) {
+      const item = el("li", "row")
+      const main = el("div", "row-main")
+      main.append(skeleton(`${45 + ((index * 17) % 35)}%`, "skeleton-text"), skeleton("30%", "skeleton-text"))
+      item.append(skeleton(null, "skeleton-icon"), main, skeleton("64px", "skeleton-side"))
+      list.appendChild(item)
+    }
+    return list
+  }
+
+  // A card in outline: its title, with skeleton rows for its list.
+  function skeletonCard(title) {
+    const { section, body } = card(title)
+    body.appendChild(skeletonRows(PAGE))
+    return section
+  }
+
   // A card with a title, optional controls on the right and a body.
   function card(title) {
     const section = el("section", "panel")
@@ -254,7 +294,10 @@
     async function refresh(reset) {
       if (reset) size = page
       const request = ++latest
-      target.classList.add("is-loading")
+      // The first load shows skeleton rows; later ones (more rows, another
+      // filter) fade the current list instead.
+      if (target.childElementCount) target.classList.add("is-loading")
+      else target.appendChild(skeletonRows(page))
       try {
         const { rows, total } = await load(size)
         if (request !== latest) return
@@ -548,10 +591,14 @@
     container.replaceChildren(
       assignedPanel(hub, lookups, me),
       recentPanel(hub, lookups, me),
-      schedulingPanel(hub),
-      updatesPanel(),
     )
   }
 
-  globalThis.AmplienceDashboardHomePanels = { render: render }
+  globalThis.AmplienceDashboardHomePanels = {
+    render: render,
+    scheduling: schedulingPanel,
+    updates: updatesPanel,
+    skeleton: skeleton,
+    skeletonCard: skeletonCard,
+  }
 })()

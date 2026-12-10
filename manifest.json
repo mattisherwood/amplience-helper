@@ -199,7 +199,8 @@
       "js": [
         "modules/dashboard-home/dashboard-home.host.js",
         "modules/dashboard-home/dashboard-home.panels.js",
-        "modules/dashboard-home/dashboard-home.overview.js",
+        "modules/dashboard-home/dashboard-home.summary.js",
+        "modules/dashboard-home/dashboard-home.content.js",
         "modules/dashboard-home/dashboard-home.js"
       ],
       "run_at": "document_start"

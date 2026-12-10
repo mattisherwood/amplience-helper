@@ -1,8 +1,23 @@
 // Dashboard Home - new UI only
 //
-// Shows a placeholder dashboard at /<username> (instead of the app
-// redirecting to the first repository's content list), and makes the logo at
-// the top of the icon bar navigate to it.
+// Shows a dashboard at /<username> (instead of the app redirecting to the
+// first repository's content list), and makes the logo at the top of the icon
+// bar navigate to it.
+//
+// The header's tabs are the built-in "Overview" dashboard (first, and the
+// default) followed by the hub's own Dashboard-category extensions. Overview
+// has sub-tabs inside the page: Summary (dashboard-home.summary.js), Content
+// (dashboard-home.content.js), Assets and Automation.
+//
+// The view is kept in the URL hash, so Back/Forward, reloads and links work:
+//   #overview             Overview, Summary sub-tab
+//   #overview/<sub-tab>   Overview, another sub-tab (content, assets, ...)
+//   #dashboard/<name>     a hub's dashboard extension, by its registered name
+// The hub isn't: the app's hub picker owns that. Clicks add history entries;
+// automatic changes (the default view, falling back to Overview when a hub
+// lacks the chosen extension) replace the current one. A hash change doesn't
+// wake the app's router; Back/Forward does, and the guard still swallows the
+// redirect it then tries.
 //
 // Split across two scripts:
 //  - dashboard-home.guard.js (page world) stops the app's redirect.
@@ -40,9 +55,16 @@
   const HUB_PATH = /^\/[^/]+\/(?:content|flows)\/([^/]+)/
   const HUB_ATTRIBUTE = "data-amplience-dashboard-home-hub"
   const HUB_SEQ_ATTRIBUTE = "data-amplience-dashboard-home-hub-seq"
-  // The built-in content report; always the first tab and the default.
+  // The built-in dashboard; always the first tab and the default.
   const OVERVIEW_ID = "overview"
-  const OVERVIEW_LABEL = "Content overview"
+  const OVERVIEW_LABEL = "Overview"
+  // Its sub-tabs, in order; the first is the default.
+  const SUB_TABS = [
+    ["summary", "Summary"],
+    ["content", "Content"],
+    ["assets", "Assets"],
+    ["automation", "Automation"],
+  ]
 
   let enabled = false
   let pollTimer = null
@@ -52,8 +74,14 @@
   // Dashboard extensions for the current hub (see dashboard-home.host.js).
   let hubName = null
   let lastHubSeq = null
-  let model = { status: "idle", hubName: null, dashboards: [], hub: null, message: "" }
-  let selectedId = null
+  // status: idle | nohub | loading (finding the hub) | ready (hub found) | error.
+  // dashboards: the hub's dashboard extensions, or null until they're known;
+  // dashboardsError says why they couldn't be listed (Overview still works).
+  let model = emptyModel("idle", null)
+  // The view (see the URL hash above): selectedName is the chosen dashboard
+  // extension's name, or null for Overview. Both are kept across hub switches.
+  let selectedName = null
+  let subTabId = SUB_TABS[0][0]
   let disconnectFrame = null
 
   // A single-segment path is the username root only if the icon bar's links live
@@ -66,6 +94,46 @@
     ).some((link) => link.getAttribute("href").startsWith(`/${root[1]}/`))
   }
 
+  // ---- view <-> URL hash ----------------------------------------------------
+
+  function viewHash() {
+    if (selectedName) return `#dashboard/${encodeURIComponent(selectedName)}`
+    return subTabId === SUB_TABS[0][0] ? "#overview" : `#overview/${subTabId}`
+  }
+
+  // Take the view from the hash, if it names one; returns whether it did.
+  function readHash() {
+    const match = window.location.hash.match(/^#(overview|dashboard)(?:\/(.+))?$/)
+    if (!match) return false
+    if (match[1] === "dashboard" && match[2]) {
+      selectedName = decodeURIComponent(match[2])
+    } else {
+      selectedName = null
+      subTabId = SUB_TABS.some(([id]) => id === match[2]) ? match[2] : SUB_TABS[0][0]
+    }
+    return true
+  }
+
+  // Put the current view in the hash: a new history entry for the user's own
+  // clicks (push), the same entry otherwise. Keeps the router's history.state.
+  function writeHash(push) {
+    const hash = viewHash()
+    if (window.location.hash === hash) return
+    const url = window.location.pathname + window.location.search + hash
+    if (push) window.history.pushState(window.history.state, "", url)
+    else window.history.replaceState(window.history.state, "", url)
+  }
+
+  // Back/Forward between two views of the dashboard: follow the hash.
+  function followHash() {
+    const before = viewHash()
+    if (!readHash()) {
+      writeHash(false) // no view in the URL (e.g. the logo link): show ours
+      return
+    }
+    if (viewHash() !== before) render()
+  }
+
   // ---- placeholder ---------------------------------------------------------
 
   function el(tag, className, text) {
@@ -75,25 +143,43 @@
     return node
   }
 
+  function emptyModel(status, hubName, message = "") {
+    return { status, hubName, hub: null, dashboards: null, dashboardsError: "", message }
+  }
+
+  function errorDetail(error) {
+    return error && error.data && error.data.errors
+      ? error.data.errors[0].message
+      : (error && error.message) || "Unknown error"
+  }
+
+  // Overview shows as soon as there's a hub to look up; the hub's own
+  // dashboards join it once they're listed.
   function renderTabs() {
     const tabs = el("div", "amplience-dashboard-home__tabs")
-    if (model.status !== "ready") return tabs
-    const entries = [{ id: OVERVIEW_ID, label: OVERVIEW_LABEL }].concat(model.dashboards)
+    if (model.status !== "loading" && model.status !== "ready") return tabs
+    const entries = [{ id: OVERVIEW_ID, label: OVERVIEW_LABEL }].concat(model.dashboards || [])
     entries.forEach((dashboard) => {
       const tab = el("button", "amplience-dashboard-home__tab", dashboard.label)
       tab.type = "button"
-      tab.setAttribute("aria-pressed", String(dashboard.id === selectedId))
+      const name = dashboard.id === OVERVIEW_ID ? null : dashboard.name
+      tab.setAttribute("aria-pressed", String(name === selectedName))
       tab.addEventListener("click", () => {
-        selectedId = dashboard.id
+        selectedName = name
+        writeHash(true)
         render()
       })
       tabs.appendChild(tab)
     })
+    if (model.dashboardsError) {
+      const note = el("span", "amplience-dashboard-home__tabs-note", "Hub dashboards unavailable")
+      note.title = model.dashboardsError
+      tabs.appendChild(note)
+    }
     return tabs
   }
 
   function messageFor() {
-    if (model.status === "loading") return "Loading dashboards\u2026"
     if (model.status === "error") return model.message
     if (model.status === "nohub") {
       return "Open a hub first, then return here to see its dashboards."
@@ -101,32 +187,99 @@
     return ""
   }
 
-  // The selected dashboard's extension fills the whole page area; anything
-  // else (loading, none registered, an error) is a short message.
-  function renderMain() {
-    if (disconnectFrame) disconnectFrame()
-    disconnectFrame = null
-    mainPane.replaceChildren()
-    const dashboard = model.dashboards.find((item) => item.id === selectedId)
-    if (model.status === "ready" && !dashboard) {
-      // The built-in content report.
-      const report = el("div", "amplience-dashboard-home__scroll")
-      mainPane.appendChild(report)
-      globalThis.AmplienceDashboardHomeOverview.render(report, model.hub)
-    } else if (model.status === "ready") {
-      const frame = el("iframe", "amplience-dashboard-home__frame")
-      frame.title = dashboard.label
-      frame.setAttribute("sandbox", host().sandboxFor(dashboard))
-      mainPane.appendChild(frame)
-      disconnectFrame = host().connect(frame, dashboard, model.hub)
+  // ---- Overview sub-tabs ---------------------------------------------------
+
+  // Sub-tabs styled like the app's own segmented controls (e.g. the Flows
+  // page's grid/table toggle).
+  function renderSubTabs(onSelect) {
+    const bar = el("div", "amplience-dashboard-home__segmented")
+    bar.setAttribute("role", "tablist")
+    bar.setAttribute("aria-label", "Overview")
+    SUB_TABS.forEach(([id, label]) => {
+      const tab = el("button", "amplience-dashboard-home__segment", label)
+      tab.type = "button"
+      tab.dataset.id = id
+      tab.setAttribute("role", "tab")
+      tab.addEventListener("click", () => onSelect(id))
+      bar.appendChild(tab)
+    })
+    return bar
+  }
+
+  function markSubTab(bar) {
+    bar.querySelectorAll("[role=tab]").forEach((tab) => {
+      tab.setAttribute("aria-selected", String(tab.dataset.id === subTabId))
+    })
+  }
+
+  function renderSubTab(body, select) {
+    body.replaceChildren()
+    if (subTabId === "summary") {
+      globalThis.AmplienceDashboardHomeSummary.render(body, model.hub, { open: select })
+    } else if (subTabId === "content") {
+      globalThis.AmplienceDashboardHomeContent.render(body, model.hub)
     } else {
-      mainPane.appendChild(el("p", "amplience-dashboard-home__message", messageFor()))
+      body.appendChild(el("p", "amplience-dashboard-home__message", "Coming soon."))
     }
   }
 
+  // The page header (sub-tabs) stays put while the selected sub-tab scrolls
+  // under it.
+  function renderOverview() {
+    const page = el("div", "amplience-dashboard-home__scroll")
+    const head = el("div", "amplience-dashboard-home__page-head")
+    const body = el("div", "amplience-dashboard-home__page-body")
+    function select(id) {
+      if (id === subTabId) return
+      subTabId = id
+      writeHash(true)
+      markSubTab(bar)
+      page.scrollTop = 0
+      renderSubTab(body, select)
+    }
+    const bar = renderSubTabs(select)
+    markSubTab(bar)
+    head.appendChild(bar)
+    page.append(head, body)
+    mainPane.appendChild(page)
+    renderSubTab(body, select)
+  }
+
+  // Overview, or the selected dashboard's extension filling the whole page
+  // area. While the hub is still being looked up, Overview shows in outline
+  // (its sub-tabs draw skeletons when there's no hub yet). No hub, or the hub
+  // can't be found: a short message.
+  function renderMain() {
+    if (!mainPane) return
+    if (disconnectFrame) disconnectFrame()
+    disconnectFrame = null
+    mainPane.replaceChildren()
+    if (model.status !== "loading" && model.status !== "ready") {
+      mainPane.appendChild(el("p", "amplience-dashboard-home__message", messageFor()))
+      return
+    }
+    if (!selectedName) {
+      renderOverview()
+      return
+    }
+    // An extension's dashboard (chosen on another hub, or named in the URL);
+    // until this hub's list is in, the pane stays empty rather than flashing
+    // Overview first.
+    const dashboard = (model.dashboards || []).find((item) => item.name === selectedName)
+    if (!dashboard) return
+    const frame = el("iframe", "amplience-dashboard-home__frame")
+    frame.title = dashboard.label
+    frame.setAttribute("sandbox", host().sandboxFor(dashboard))
+    mainPane.appendChild(frame)
+    disconnectFrame = host().connect(frame, dashboard, model.hub)
+  }
+
+  function renderHeader() {
+    if (headerPane) headerPane.replaceChildren(renderTabs())
+  }
+
   function render() {
-    if (!headerPane || !mainPane) return
-    headerPane.replaceChildren(renderTabs())
+    renderHeader()
     renderMain()
   }
 
@@ -134,36 +287,58 @@
     return globalThis.AmplienceDashboardHomeHost
   }
 
-  // Look up the hub's dashboards once per hub (the host caches successes).
+  // Find the hub, then list its dashboard extensions (the host caches both).
+  // Overview shows in outline while the hub is found, then fills in; the
+  // extensions' tabs are added when they arrive. If they can't be listed,
+  // Overview still works and the header says so quietly.
   function load() {
     if (model.hubName === hubName && model.status !== "idle") return
     const requested = hubName
     if (!requested) {
-      model = { status: "nohub", hubName: null, dashboards: [], hub: null, message: "" }
+      model = emptyModel("nohub", null)
       render()
       return
     }
-    model = { status: "loading", hubName: requested, dashboards: [], hub: null, message: "" }
+    model = emptyModel("loading", requested)
     render()
-    host().listDashboards(requested).then(
-      (result) => {
-        if (model.hubName !== requested) return
-        model = { status: "ready", hubName: requested, dashboards: result.dashboards, hub: result.hub, message: "" }
-        // Open on the content overview unless the user's last tab still exists.
-        if (!result.dashboards.some((item) => item.id === selectedId)) {
-          selectedId = OVERVIEW_ID
-        }
-        render()
+    const current = () => model.hubName === requested
+
+    host().findHub(requested).then(
+      (hub) => {
+        if (!current()) return
+        model.status = "ready"
+        model.hub = hub
+        if (!selectedName) renderMain() // fill the outline in
+        host().listDashboards(hub).then(
+          (dashboards) => {
+            if (current()) showDashboards(dashboards, "")
+          },
+          (error) => {
+            if (current()) showDashboards([], `Couldn't load this hub's dashboards: ${errorDetail(error)}`)
+          },
+        )
       },
       (error) => {
-        if (model.hubName !== requested) return
-        const detail = error && error.data && error.data.errors
-          ? error.data.errors[0].message
-          : (error && error.message) || "Unknown error"
-        model = { status: "error", hubName: requested, dashboards: [], hub: null, message: `Couldn't load this hub's dashboards: ${detail}` }
+        if (!current()) return
+        model = emptyModel("error", requested, `Couldn't load this hub: ${errorDetail(error)}`)
         render()
       },
     )
+  }
+
+  // Add the extensions' tabs. The page only needs drawing again if one of
+  // them was waiting to show; if this hub has none by that name, fall back to
+  // Overview (replacing the URL's view, so Back doesn't return to it).
+  function showDashboards(dashboards, error) {
+    model.dashboards = dashboards
+    model.dashboardsError = error
+    renderHeader()
+    if (!selectedName) return
+    if (!dashboards.some((item) => item.name === selectedName)) {
+      selectedName = null
+      writeHash(false)
+    }
+    renderMain()
   }
 
   // The hub is the one in the URL when there is one. On the dashboard there
@@ -219,6 +394,9 @@
     resizeObserver.observe(main)
     window.addEventListener("resize", layout)
     layout()
+    // The URL's view if it names one (Back, a reload, a link), else the last
+    // one shown (e.g. arriving by the logo), written into the URL.
+    if (!readHash()) writeHash(false)
     load()
   }
 
@@ -233,7 +411,7 @@
     overlay.remove()
     document.documentElement.removeAttribute(ACTIVE_ATTRIBUTE)
     // Look the hub up afresh next time (retries after an error).
-    model = { status: "idle", hubName: null, dashboards: [], hub: null, message: "" }
+    model = emptyModel("idle", null)
     headerPane = null
     mainPane = null
   }
@@ -242,7 +420,9 @@
     if (!enabled) return
     rememberHub()
     if (isDashboardPath()) {
+      const shown = Boolean(headerPane)
       showPlaceholder()
+      if (shown) followHash()
       if (headerPane && hubName !== model.hubName) load()
     } else {
       hidePlaceholder()

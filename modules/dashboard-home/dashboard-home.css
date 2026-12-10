@@ -36,6 +36,12 @@ html[data-amplience-dashboard-home="enabled"][data-amplience-dashboard-home-acti
 
 html[data-amplience-dashboard-home="enabled"] #amplience-dashboard-home {
   font-family: inherit;
+  /* The app's light blue-grey fill (its segmented controls' track); also used
+     for skeletons. */
+  --amplience-dashboard-home-tint: #e4eafa;
+  /* The app's muted text (e.g. flow card descriptions). Its own
+     --mantine-color-dimmed is empty. */
+  --amplience-dashboard-home-muted: var(--mantine-color-gray-7, #597684);
 }
 
 html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__header,
@@ -82,6 +88,19 @@ html[data-amplience-dashboard-home="enabled"]
   font-weight: 600;
 }
 
+/* Shown after the tabs when the hub's dashboard extensions couldn't be listed
+   (the reason is in its tooltip). */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__tabs-note {
+  flex: none;
+  align-self: center;
+  padding: 0 var(--mantine-spacing-xs);
+  color: var(--mantine-color-gray-7, #597684);
+  font-size: var(--amplience-font-size-caption, 12px);
+  white-space: nowrap;
+  cursor: help;
+}
+
 html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__main {
   background: #fff;
   overflow: hidden; /* the embedded app scrolls itself; this keeps it inside the rounded corner */
@@ -105,15 +124,81 @@ html[data-amplience-dashboard-home="enabled"]
   font-size: var(--amplience-font-size-body-2);
 }
 
-/* Content overview (built-in report) */
+/* Overview dashboard: a page header with the sub-tabs, which stays at the top
+   while the sub-tab's content scrolls under it. */
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__scroll {
   height: 100%;
   overflow: auto;
   box-sizing: border-box;
-  padding: var(--mantine-spacing-md);
   background: var(--mantine-color-gray-0);
 }
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__page-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md) var(--mantine-spacing-md)
+    var(--mantine-spacing-sm);
+  background: var(--mantine-color-gray-0);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__page-body {
+  padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
+}
+
+/* Sub-tabs, drawn like the app's SegmentedControl: a tinted track with the
+   chosen segment as a white tile. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__segmented {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: var(--mantine-radius-sm, 8px);
+  background: var(--amplience-dashboard-home-tint);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__segment {
+  padding: 7px 14px;
+  border: 0;
+  border-radius: var(--mantine-radius-xs, 4px);
+  background: transparent;
+  color: var(--mantine-color-text);
+  font: inherit;
+  font-size: var(--amplience-font-size-body-2, 13px);
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.1s,
+    box-shadow 0.1s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__segment:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__segment[aria-selected="true"] {
+  background: var(--mantine-color-white, #fff);
+  box-shadow: var(--mantine-shadow-xs);
+  font-weight: var(--amplience-font-weight-medium, 500);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__segment:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled, #0374dd);
+  outline-offset: 1px;
+}
+
+/* Content sub-tab (the content report) */
 
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__report {
@@ -248,15 +333,6 @@ html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__charts.is-loading {
   opacity: 0.5;
   pointer-events: none;
-}
-
-/* Page title above the content report card */
-html[data-amplience-dashboard-home="enabled"]
-  .amplience-dashboard-home__heading {
-  margin: 0 0 var(--mantine-spacing-md);
-  font-size: var(--amplience-font-size-h3, 1.5rem);
-  font-weight: var(--amplience-font-weight-semibold);
-  line-height: 1.2;
 }
 
 /* "You are here" tile behind the logo while the dashboard is showing, the same
@@ -648,4 +724,202 @@ html[data-amplience-dashboard-home="enabled"]
   a.amplience-dashboard-home__post-body:hover
   .amplience-dashboard-home__post-link {
   text-decoration: underline;
+}
+
+/* ---- Summary sub-tab (dashboard-home.summary.js) ------------------------- */
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-md);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__headline {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--mantine-color-text);
+  font-size: var(--amplience-font-size-title, 16px);
+  line-height: 1.5;
+}
+
+/* Four stat tiles in a row, wrapping on narrow screens. */
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--mantine-spacing-md);
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__stat {
+  min-width: 0;
+  padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  background: var(--mantine-color-white);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-lg);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__stat-label,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__stat-note,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__product-line {
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-body-2, 13px);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__stat-value {
+  margin: 4px 0 2px;
+  color: var(--mantine-color-text);
+  font-size: var(--amplience-font-size-hero, 28px);
+  font-weight: var(--amplience-font-weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+/* Two cards side by side (Needs you / Activity, Scheduling / Updates), the
+   same grid as the Content sub-tab's panels. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: var(--mantine-spacing-md);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mantine-color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Activity: a row of daily bars along the bottom of the card. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 160px;
+  padding: var(--mantine-spacing-xs) 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+}
+
+/* One card per product, its link pinned to the bottom so they line up. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__products {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--mantine-spacing-md);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__product
+  .amplience-dashboard-home__panel-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__product-line {
+  width: 100%;
+  margin: 2px 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__product
+  .amplience-dashboard-home__more {
+  margin-top: auto;
+  padding-top: var(--mantine-spacing-xs);
+}
+
+/* Card titles with an icon (borrowed from the icon bar) */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__panel-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--amplience-dashboard-home-muted);
+}
+
+/* Skeletons: grey bars standing in for figures that haven't loaded, pulsing
+   gently (still for anyone who prefers reduced motion). */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__skeleton {
+  display: inline-block;
+  width: 100%;
+  height: 0.8em;
+  border-radius: 4px;
+  background: var(--amplience-dashboard-home-tint);
+  vertical-align: middle;
+  animation: amplience-dashboard-home-pulse 1.5s ease-in-out infinite;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__skeleton-line {
+  display: block;
+  height: 1em;
+  margin: 0.25em 0;
+}
+
+/* Skeleton list rows (panels.js skeletonRows): the same layout as an item row. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__skeleton-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-right: calc(var(--mantine-spacing-sm) - var(--mantine-spacing-md));
+  border-radius: 50%;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__skeleton-text {
+  display: block;
+  margin: 0.3em 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__skeleton-side {
+  flex: none;
+}
+
+/* Skeleton donut (content.js): an empty ring, pulsing like the bars. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__chart
+  path.amplience-dashboard-home__skeleton-ring {
+  fill: var(--amplience-dashboard-home-tint);
+  stroke: none;
+  animation: amplience-dashboard-home-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes amplience-dashboard-home-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__skeleton,
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__chart
+    path.amplience-dashboard-home__skeleton-ring {
+    animation: none;
+  }
 }
