@@ -33,6 +33,8 @@
 
   [data-testid="resource-card-shell"] {
     height: 100%;
+    aspect-ratio: 300/240;
+    box-sizing: border-box;
 
     > [class*="_bottomSection_"] {
       margin-top: 1rem;
@@ -281,11 +283,16 @@
     > .mantine-Stack-root > .mantine-Flex-root {
       position: absolute;
       z-index: 1;
-      background: rgba(255 255 255 / 0.75);
-      backdrop-filter: blur(3px);
+      background: rgba(255 255 255 / 0.8);
       box-shadow: 0 0 5px rgba(0 0 0 / 0.1);
       padding: var(--mantine-spacing-xs);
       width: 100%;
+      align-items: center !important;
+
+      button {
+        display: block;
+        margin: -1px;
+      }
 
       /* Actions */
       + div {
@@ -375,6 +382,7 @@
 
     /* The preview thumbnail area */
     .mantine-Card-section {
+      margin: 0;
       padding: 0 !important; /* important required to override inline styles */
 
       /* Loading spinner over the preview: natively z-index 400, which puts */
@@ -385,6 +393,10 @@
       /* section. If it stops matching, the spinner covers them as before. */
       .mantine-LoadingOverlay-root {
         z-index: 0;
+      }
+
+      .mantine-Loader-root {
+        margin-top: 12px;
       }
     }
 
