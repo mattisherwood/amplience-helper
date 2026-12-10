@@ -8,9 +8,10 @@
 //              and per day for 14), assigned to you, published at their latest
 //              version or changed since (Content Management API)
 //  - editions  editions starting in the next 48 hours
-//  - flows     Workforce flows enabled, runs in the last 7 days (and the 7
-//              before, and per day), how many succeeded, failed or are
-//              waiting (GraphQL)
+//  - flows     Workforce flows, how many are enabled (GraphQL)
+//  - runs      flow runs in the last 7 days (and the 7 before, and per day),
+//              how many succeeded, failed or are waiting, the busiest flow
+//              (GraphQL)
 //  - reviews   open review tasks (GraphQL)
 //  - credits   the organisation's AI credit balance this month (GraphQL)
 //  - usage     where and when AI credits went: per feature this month, per
@@ -33,7 +34,7 @@
 // refetch everything.
 //
 // Exposed as globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName,
-// mediaHubTag }), which returns { content, editions, flows, reviews,
+// mediaHubTag }), which returns { content, editions, flows, runs, reviews,
 // credits, usage, assets }, each a promise.
 
 ;(function () {
@@ -160,11 +161,14 @@
 
   const FLOWS_QUERY = `query DashboardHomeFlows($id: ID!, $after: String) {
     cmsHub(id: $id) { contentFlows(first: ${PAGE}, after: $after) {
-      pageInfo { hasNextPage endCursor } edges { node { status } }
+      pageInfo { hasNextPage endCursor } edges { node { id label status } }
     } }
   }`
 
-  const RUN_FIELDS = `pageInfo { hasNextPage endCursor } edges { node { status createdDate flow { label } } }`
+  // A run's flow is asked for by id only: asking for its label makes the API
+  // answer with no hub at all (cmsHub: null, and no error) on some hubs
+  // (verified 2026-12-10), so labels come from the flows list instead.
+  const RUN_FIELDS = `pageInfo { hasNextPage endCursor } edges { node { status createdDate flow { id } } }`
 
   // Two queries, as a null status filter makes the API answer "User is not
   // authenticated" (verified 2026-12-10); leaving the filter out works.
@@ -182,7 +186,10 @@
     const items = []
     let after = null
     for (let page = 0; page < maxPages; page++) {
-      const connection = pick(await host().graphql(query, Object.assign({}, variables, { after })))
+      const data = await host().graphql(query, Object.assign({}, variables, { after }))
+      // The API can answer with no hub and no error (see RUN_FIELDS).
+      if (!data || !data.cmsHub) throw new Error("The API sent back nothing for this hub.")
+      const connection = pick(data)
       const batch = nodes(connection)
       items.push(...batch)
       if (!connection.pageInfo.hasNextPage) return { items, more: false }
@@ -192,20 +199,34 @@
     return { items, more: true }
   }
 
+  // The hub's flows: how many, how many enabled, and their labels by id.
   async function flows(ctx) {
+    const flowList = await pages(FLOWS_QUERY, { id: ctx.cmsHubId }, (data) => data.cmsHub.contentFlows, MAX_FLOW_PAGES)
+    const labels = new Map(flowList.items.map((flow) => [flow.id, flow.label]))
+    return {
+      flows: flowList.items.length,
+      flowsMore: flowList.more,
+      enabled: flowList.items.filter((flow) => flow.status === "ENABLED").length,
+      labels,
+    }
+  }
+
+  // The hub's flow runs in the last 7 days (and the 7 before, and per day).
+  // Loaded apart from flows(), so a problem with runs doesn't hide the flow
+  // count; the busiest flow is named from flows() if that loaded.
+  async function runs(ctx, flowsLoaded) {
     const now = Date.now()
     const windowStart = now - WINDOW
     const before = now - 2 * WINDOW
     const id = ctx.cmsHubId
-    const flowsOf = (data) => data.cmsHub.contentFlows
     const runsOf = (data) => data.cmsHub.contentFlowRuns
-    const [flowList, runList, waitingList] = await Promise.all([
-      pages(FLOWS_QUERY, { id }, flowsOf, MAX_FLOW_PAGES),
+    const [runList, waitingList, labels] = await Promise.all([
       // Newest first: stop once a page reaches back past the 14 days.
       pages(RUNS_QUERY, { id }, runsOf, MAX_RUN_PAGES,
         (batch) => batch.length && Date.parse(batch[batch.length - 1].createdDate) < before),
       // Waiting for someone, however old (a page is plenty to count).
       pages(RUNS_BY_STATUS_QUERY, { id, statuses: ["PAUSED"] }, runsOf, 1),
+      flowsLoaded.then((f) => f.labels, () => new Map()),
     ])
 
     const recent = runList.items.filter((run) => Date.parse(run.createdDate) >= windowStart)
@@ -213,11 +234,12 @@
       const created = Date.parse(run.createdDate)
       return created >= before && created < windowStart
     })
-    const count = (runs, status) => runs.filter((run) => run.status === status).length
+    const count = (list, status) => list.filter((run) => run.status === status).length
     const finished = recent.filter((run) => ["COMPLETE", "FAILED", "ABORTED", "EXPIRED"].includes(run.status)).length
+    // Runs of flows no longer in the list (deleted) don't count here.
     const byFlow = new Map()
     recent.forEach((run) => {
-      const label = run.flow && run.flow.label
+      const label = run.flow && labels.get(run.flow.id)
       if (label) byFlow.set(label, (byFlow.get(label) || 0) + 1)
     })
     const busiest = Array.from(byFlow).sort((a, b) => b[1] - a[1])[0]
@@ -230,9 +252,6 @@
     // a window, so its count is a lower bound.
     const oldest = runList.items.length ? Date.parse(runList.items[runList.items.length - 1].createdDate) : now
     return {
-      flows: flowList.items.length,
-      flowsMore: flowList.more,
-      enabled: count(flowList.items, "ENABLED"),
       runs: recent.length,
       runsMore: runList.more && oldest >= windowStart,
       runsBefore: earlier.length,
@@ -388,10 +407,12 @@
 
   function load(hub, { orgName, mediaHubTag }) {
     const ctx = remember(`context:${hub.id}`, () => context(hub, orgName))
+    const flowsLoaded = ctx.then((c) => remember(`flows:${hub.id}`, () => flows(c)))
     return {
       content: remember(`content:${hub.id}`, async () => content(hub, await host().currentUserId())),
       editions: remember(`editions:${hub.id}`, () => editions(hub)),
-      flows: ctx.then((c) => remember(`flows:${hub.id}`, () => flows(c))),
+      flows: flowsLoaded,
+      runs: ctx.then((c) => remember(`runs:${hub.id}`, () => runs(c, flowsLoaded))),
       reviews: ctx.then((c) => remember(`reviews:${hub.id}`, () => reviews(c))),
       credits: ctx.then((c) => remember(`credits:${c.orgId}`, () => credits(c))),
       usage: ctx.then((c) => remember(`usage:${c.orgId}`, () => usage(c))),

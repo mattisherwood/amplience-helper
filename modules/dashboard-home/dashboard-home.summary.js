@@ -489,14 +489,21 @@
       needs.reviews.set(r.open),
     )
 
+    when(figures.flows, [cards.flows.lines[0]], (f) =>
+      fill(
+        cards.flows.lines[0],
+        `${number(f.enabled)} of ${orMore(f.flows, f.flowsMore)} flows enabled`,
+      ),
+    )
+
     when(
-      figures.flows,
+      figures.runs,
       [
         tiles.runs.value,
         tiles.runs.note,
         needs.waiting.node,
         needs.failed.node,
-        ...cards.flows.lines,
+        cards.flows.lines[1],
         activityRows.runs.node,
       ],
       (f) => {
@@ -510,10 +517,6 @@
         )
         needs.waiting.set(f.waiting, f.waitingMore)
         needs.failed.set(f.failed, f.runsMore)
-        fill(
-          cards.flows.lines[0],
-          `${number(f.enabled)} of ${orMore(f.flows, f.flowsMore)} flows enabled`,
-        )
         fill(
           cards.flows.lines[1],
           f.busiest ? `Most runs: ${f.busiest}` : "No runs in the last 7 days",
@@ -590,7 +593,7 @@
     Promise.allSettled([
       figures.content,
       figures.assets,
-      figures.flows,
+      figures.runs,
       figures.credits,
     ]).then((results) => {
       if (!headlineNode.isConnected) return
