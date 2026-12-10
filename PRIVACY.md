@@ -16,7 +16,7 @@ The extension runs only on Amplience's own web apps on `amplience.net` (for exam
 
 While the Dashboard Home module is on, it reads the Amplience access token that the Amplience web app already stores in your browser (in the page's local storage). The Flows Webhooks module reads the same token.
 
-- The token is used only to make requests to Amplience's own APIs (`api.amplience.net` and `auth.amplience.net`) on your behalf, for example to count your hub's content for the Overview dashboard, list content assigned to you and scheduled editions, and list the dashboard extensions registered on your hub.
+- The token is used only to make requests to Amplience's own APIs (`api.amplience.net`, `auth.amplience.net` and `dam-api.amplience.net`) on your behalf, for example to count your hub's content and assets for the Overview dashboard, count Workforce flow runs and open reviews, read your organisation's AI credit balance, list content assigned to you and scheduled editions, and list the dashboard extensions registered on your hub.
 - The token is used only within your browser. It is not stored by the extension, not sent to the developer or any third party, and never shared with embedded extensions.
 - Requests are made with your own permissions, so the extension can only see or change what you could already see or change in Amplience.
 - The "Updates from Amplience" panel reads Amplience's public product announcements feed (`ampproduct-doc.cdn.content.amplience.net`), the same one the classic dashboard shows. That request carries no token or personal data.

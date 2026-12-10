@@ -199,6 +199,7 @@
       "js": [
         "modules/dashboard-home/dashboard-home.host.js",
         "modules/dashboard-home/dashboard-home.panels.js",
+        "modules/dashboard-home/dashboard-home.figures.js",
         "modules/dashboard-home/dashboard-home.summary.js",
         "modules/dashboard-home/dashboard-home.content.js",
         "modules/dashboard-home/dashboard-home.js"

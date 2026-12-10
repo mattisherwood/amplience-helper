@@ -878,6 +878,46 @@ html[data-amplience-dashboard-home="enabled"]
   margin: 0.25em 0;
 }
 
+/* A figure (summary.js slot): a skeleton, then its value, or "—" with the
+   reason as a tooltip if it couldn't be loaded. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__figure[title^="Couldn't"] {
+  cursor: help;
+}
+
+/* Needs you counts: none muted, some in the text colour, failures in the
+   app's error colour. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row[data-state="none"]
+  .amplience-dashboard-home__row-side {
+  color: var(--amplience-dashboard-home-muted);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row[data-state="some"]
+  .amplience-dashboard-home__row-side,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row[data-state="alert"]
+  .amplience-dashboard-home__row-side {
+  color: var(--mantine-color-text);
+  font-weight: var(--amplience-font-weight-semibold, 600);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row[data-state="alert"]
+  .amplience-dashboard-home__row-side {
+  color: var(--mantine-color-error, #fa5252);
+}
+
+/* Product card lines stay on one line (long flow names are cut short, in
+   full on hover). */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__product-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Skeleton list rows (panels.js skeletonRows): the same layout as an item row. */
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__skeleton-icon {

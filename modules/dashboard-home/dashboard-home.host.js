@@ -34,6 +34,12 @@
     ? "https://api.amplience-qa.net"
     : "https://api.amplience.net"
   const CONTENT_API = API_ORIGIN + "/v2/content"
+  const GRAPHQL_PATH = "/graphql" // on API_ORIGIN
+  // The DAM's own REST API, which the app's asset screens use. (The QA host
+  // follows the same pattern as the others but hasn't been verified.)
+  const DAM_API = IS_QA
+    ? "https://dam-api.amplience-qa.net/v1.5.0"
+    : "https://dam-api.amplience.net/v1.5.0"
   // Origins an extension's request URL may name (the SDK defaults to prod);
   // the path is re-pointed at this environment's API.
   const TRUSTED_API_ORIGINS = [
@@ -119,8 +125,12 @@
     }
   }
 
-  async function callApi(method, path, body, base) {
+  // options.mediaHub: scope a DAM call to one media hub, the way the app
+  // does (the hub's id appended to the token: "Bearer <token>?mediahub=<id>").
+  // options.headers: extra request headers.
+  async function callApi(method, path, body, base, options) {
     const token = getAccessToken()
+    const extra = options || {}
 
     if (!token) {
       throw apiError(401, "Not signed in - reload the page and try again.")
@@ -130,8 +140,13 @@
       method: method,
       // Content-Type only with a body: the auth service rejects it on a GET (415).
       headers: Object.assign(
-        { Authorization: "Bearer " + token },
+        {
+          Authorization:
+            "Bearer " + token +
+            (extra.mediaHub ? "?mediahub=" + encodeURIComponent(extra.mediaHub) : ""),
+        },
         body === undefined ? {} : { "Content-Type": "application/json" },
+        extra.headers || {},
       ),
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -429,6 +444,26 @@
   }
 
   // GET /users on the auth service, for built-in dashboards (not extensions).
+  // A GraphQL query. Resolves to its `data`; rejects if there's no data, and
+  // also on errors unless allowPartial (then fields that failed are null).
+  async function graphql(query, variables, allowPartial) {
+    const result = await callApi("POST", GRAPHQL_PATH, { query: query, variables: variables || {} }, API_ORIGIN)
+    const body = result.data || {}
+    if (body.errors && body.errors.length && (!allowPartial || !body.data)) {
+      throw apiError(result.status, body.errors[0].message)
+    }
+    return body.data
+  }
+
+  // POST to the DAM API for one media hub (its uuid, not the GraphQL id).
+  async function dam(path, body, mediaHubId) {
+    const result = await callApi("POST", path, body, DAM_API, {
+      mediaHub: mediaHubId,
+      headers: { Accept: "application/json", "x-amp-mode": "UI" },
+    })
+    return result.data
+  }
+
   async function listUsers() {
     const result = await callApi("GET", "/users", undefined, AUTH_ORIGIN)
     return (result.data && result.data.data) || []
@@ -461,6 +496,8 @@
     listAll: listAll,
     listUsers: listUsers,
     findHub: findHub,
+    graphql: graphql,
+    dam: dam,
     listDashboards: listDashboards,
     sandboxFor: sandboxFor,
     connect: connect,

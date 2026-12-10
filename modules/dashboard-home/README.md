@@ -97,7 +97,27 @@ The first header tab, "Overview", is built into the module (not an extension), s
 - one card per product (Content, Assets, Automation, AI usage), each linking to its sub-tab
 - Scheduling and Updates from Amplience (from `dashboard-home.panels.js`)
 
-No figures are fetched yet: every value is a skeleton (a pulsing `--amplience-dashboard-home-tint` bar, still under `prefers-reduced-motion`), and the same skeletons will stand in while real figures load, so the layout doesn't jump. Everything except AI credits will be for the hub chosen in the hub picker; AI credits are organisation-wide.
+Each figure is a skeleton (a pulsing `--amplience-dashboard-home-tint` bar, still under `prefers-reduced-motion`) until its group loads, so the layout doesn't jump. A group that fails shows "—" with the reason as a tooltip; the others carry on. The headline is written once the content, assets, flows and credits groups have settled, from whichever loaded. Everything is for the hub chosen in the hub picker, except AI credits, which are organisation-wide. The Activity chart is still a placeholder.
+
+"Needs you" counts are muted at 0, and the two failure rows (flow runs, asset publishes) show in the app's error colour above 0. Comparisons ("Up 40% on the 7 days before") are worded neutrally, since more isn't always better.
+
+### Summary figures
+
+`dashboard-home.figures.js` (exposed as `globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName, mediaHubTag })`, returning a promise per group) loads them. Results are kept for a minute per hub, so switching sub-tabs doesn't refetch.
+
+| Group | Source | Gives |
+| --- | --- | --- |
+| content | `POST /hubs/{id}/content-items/facet` (ENUM `schema`, `assignees`, `publishingStatus`; DATE `lastModifiedDate` for 7 and 14 days) | Items edited in the last 7 days and the 7 before, assigned to you, total, published at latest version (`LATEST`), changed since published (`EARLIER`) |
+| editions | `GET /editions/search/findByDate` (`rangeStart=now`, `bounded=true`) | Editions starting in the next 48 hours |
+| flows | GraphQL `cmsHub.contentFlows`, `cmsHub.contentFlowRuns` | Flows enabled, runs in the last 7 days and the 7 before, succeeded / finished, failed, waiting (`PAUSED`, any age), the busiest flow |
+| reviews | GraphQL `cmsHub.contentReviewTaskFacets(facets: [STATUS])` | Open reviews (`OPEN` + `CHECKED_OUT`) |
+| credits | GraphQL `organization.creditBalance` | AI credits used, left and allowance this month, when it renews |
+| assets | DAM API `POST /assets/facets` (enum `type`, `publishStatus`; queries on `created`, `lastPublish.status`, alt text) | Assets added in the last 7 days and the 7 before, total, published, failed publishes, images with alt text |
+
+- **GraphQL ids:** one query lists the user's organisations with their CMS and media hubs (`viewer.organizations`); the organisation is matched by name (the first URL segment) and the CMS hub by name.
+- **Media hub:** the one whose `tag` matches the icon bar's Assets link (`[data-testid="icon-bar-link-assets"]`, `/<org>/media/<tag>`), which the app points at the media hub that goes with the current hub; failing that, the organisation's only media hub. DAM calls are scoped the way the app does it: the hub's uuid (from its GraphQL id) appended to the token, `Authorization: Bearer <token>?mediahub=<uuid>`, with `x-amp-mode: UI`.
+- **Flow runs** have no date filter or total: they're read newest first, 50 a page, until a page reaches back past 14 days, capped at 10 pages. If the cap cuts a window short its count shows with a "+". A null `statuses` filter makes the API answer "User is not authenticated", so the all-runs query leaves the filter out.
+- The host gained `graphql(query, variables, allowPartial)` and `dam(path, body, mediaHubId)` for these. The DAM API's QA host (`dam-api.amplience-qa.net`) follows the pattern of the others but hasn't been verified.
 
 The product cards borrow the app's own icons so they match: `[data-testid="icon-bar-link-content|assets|flows"] svg` from the icon bar, and `[data-testid="chat-panel-toggle"] svg` (the header's assistant button) for AI usage. If any of these disappear, that card shows no icon.
 
