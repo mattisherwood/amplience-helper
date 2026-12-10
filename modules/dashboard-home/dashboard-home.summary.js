@@ -14,11 +14,15 @@
 // skeleton (a pulsing grey bar) until its group loads, so the layout doesn't
 // jump; a group that fails shows "—" with the reason as a tooltip, and the
 // rest carry on. The headline is written once the main groups have settled.
-// Activity shows the last 14 days per day, one row per measure; the AI usage
-// card's meter shows the allowance used, split by feature on hover or focus.
+// The period is the last 7 or 30 days (chosen in the page header; the URL
+// can ask for any number up to 30): the tiles, the headline and failed runs
+// cover it, compared with the same length before. Activity shows one row of
+// daily bars per measure, over the period but at least 14 days. The AI usage card's meter shows
+// the month's allowance used, split by feature on hover or focus.
 //
-// Exposed as globalThis.AmplienceDashboardHomeSummary.render(container, hub, { open }),
-// where open(subTabId) switches the Overview dashboard to another sub-tab.
+// Exposed as globalThis.AmplienceDashboardHomeSummary.render(container, hub,
+// { open, days }), where open(subTabId) switches the Overview dashboard to
+// another sub-tab and days is the period (7 by default).
 // hub is null while the hub is still being looked up: everything stays a
 // skeleton (Scheduling too) until it's rendered again with one.
 //
@@ -98,18 +102,21 @@
     `${number(value)} ${value === 1 ? one : many}`
   const percent = (part, whole) => `${Math.round((part / whole) * 100)}%`
   const orMore = (value, more) => (more ? `${number(value)}+` : number(value))
+  // A period in words: "day", "7 days".
+  const daysText = (days) => (days === 1 ? "day" : `${days} days`)
   // A share that isn't nothing but rounds to it reads "<1%", not "0%".
   const share = (part, whole) =>
     part > 0 && part / whole < 0.005 ? "<1%" : percent(part, whole)
 
-  // Compared with the 7 days before, in words. Neutral on purpose: more isn't
-  // always better (failures) or worse.
-  function change(now, before) {
-    if (!now && !before) return "Same as the 7 days before"
-    if (!before) return "None in the 7 days before"
+  // Compared with the same number of days before, in words. Neutral on
+  // purpose: more isn't always better (failures) or worse.
+  function change(now, before, days) {
+    const previous = `the ${daysText(days)} before`
+    if (!now && !before) return `Same as ${previous}`
+    if (!before) return `None in ${previous}`
     const difference = Math.round(((now - before) / before) * 100)
-    if (!difference) return "Same as the 7 days before"
-    return `${difference > 0 ? "Up" : "Down"} ${Math.abs(difference)}% on the 7 days before`
+    if (!difference) return `Same as ${previous}`
+    return `${difference > 0 ? "Up" : "Down"} ${Math.abs(difference)}% on ${previous}`
   }
 
   // "2026-12" -> "1 January", when the credit allowance renews.
@@ -210,11 +217,12 @@
   // ---- Activity: one row of daily bars per measure -----------------------
   //
   // Small multiples: the measures have different scales, so each row has its
-  // own (no shared axis), with its 14-day total beside it. One hue, thin bars
-  // with rounded tops, a 2px gap; hovering a day names it and its count.
+  // own (no shared axis), with its total over the days shown beside it. One
+  // hue, thin bars with rounded tops, a 2px gap; hovering a day names it and
+  // its count.
 
   const DAY = 24 * 60 * 60 * 1000
-  const DAYS = 14
+  // Skeleton bar heights, repeated for as many days as are shown.
   const SKELETON_BARS = [40, 65, 50, 80, 30, 55, 70, 45, 60, 35, 75, 50, 65, 40]
 
   // Day index (0 = the last 24 hours) -> "Today", "Yesterday", "Mon 30 Nov".
@@ -228,10 +236,11 @@
     })
   }
 
-  function activity(measures) {
+  // length: how many days to show, most recent last.
+  function activity(measures, length) {
     const { section, head, body } = card("Activity")
     section.classList.add("amplience-dashboard-home__activity-card")
-    head.appendChild(el("span", "panel-note", `Last ${DAYS} days`))
+    head.appendChild(el("span", "panel-note", `Last ${length} days`))
     const grid = el("div", "activity")
     const tip = el("div", "tip")
     tip.hidden = true
@@ -242,18 +251,18 @@
       const total = slot("3ch")
       name.append(el("span", "activity-name", label), total)
       const bars = el("div", "activity-bars")
-      SKELETON_BARS.forEach((height) => {
+      for (let day = 0; day < length; day++) {
         const bar = skeleton(null, "activity-skeleton")
-        bar.style.height = `${height}%`
+        bar.style.height = `${SKELETON_BARS[day % SKELETON_BARS.length]}%`
         bars.appendChild(bar)
-      })
+      }
       grid.append(name, bars)
 
       rows[key] = {
         node: total,
         // daily: most recent first. more: earlier days may be undercounted.
         show(daily, more) {
-          const days = daily.slice(0, DAYS)
+          const days = daily.slice(0, length)
           const max = Math.max(1, ...days)
           fill(
             total,
@@ -308,7 +317,7 @@
 
     // The time axis, under the bars only.
     const axis = el("div", "activity-axis")
-    axis.append(el("span", "", `${DAYS} days ago`), el("span", "", "Today"))
+    axis.append(el("span", "", `${length} days ago`), el("span", "", "Today"))
     grid.append(el("span"), axis)
     body.append(grid, tip)
     return { section, rows }
@@ -451,8 +460,16 @@
   }
 
   function show(figures, parts) {
-    const { tiles, needs, cards, activityRows, meter, headlineNode, summary } =
-      parts
+    const {
+      days,
+      tiles,
+      needs,
+      cards,
+      activityRows,
+      meter,
+      headlineNode,
+      summary,
+    } = parts
 
     when(
       figures.content,
@@ -467,7 +484,7 @@
       (c) => {
         activityRows.edited.show(c.daily)
         fill(tiles.edited.value, number(c.edited))
-        fill(tiles.edited.note, change(c.edited, c.editedBefore))
+        fill(tiles.edited.note, change(c.edited, c.editedBefore, days))
         if (c.assignedToMe === null)
           fail(needs.assigned.node, new Error("Couldn't tell who you are."))
         else needs.assigned.set(c.assignedToMe)
@@ -518,13 +535,15 @@
           tiles.runs.note,
           f.finished
             ? `${percent(f.succeeded, f.finished)} succeeded`
-            : change(f.runs, f.runsBefore),
+            : change(f.runs, f.runsBefore, days),
         )
         needs.waiting.set(f.waiting, f.waitingMore)
         needs.failed.set(f.failed, f.runsMore)
         fill(
           cards.flows.lines[1],
-          f.busiest ? `Most runs: ${f.busiest}` : "No runs in the last 7 days",
+          f.busiest
+            ? `Most runs: ${f.busiest}`
+            : `No runs in the last ${daysText(days)}`,
         )
       },
       (error) => activityRows.runs.fail(error),
@@ -578,7 +597,7 @@
       (a) => {
         activityRows.added.show(a.daily)
         fill(tiles.added.value, number(a.added))
-        fill(tiles.added.note, change(a.added, a.addedBefore))
+        fill(tiles.added.note, change(a.added, a.addedBefore, days))
         needs.publishFailed.set(a.publishFailed)
         fill(
           cards.assets.lines[0],
@@ -614,7 +633,7 @@
         `${number(a.added)} ${a.added === 1 ? "asset was" : "assets were"} added`
       if (edited || added)
         sentences.push(
-          `In the last 7 days, ${[edited, added].filter(Boolean).join(" and ")}.`,
+          `In the last ${daysText(days)}, ${[edited, added].filter(Boolean).join(" and ")}.`,
         )
       if (f) {
         const times =
@@ -639,7 +658,8 @@
 
   // ---- entry ---------------------------------------------------------------
 
-  function render(container, hub, { open }) {
+  function render(container, hub, { open, days = 7 }) {
+    const period = globalThis.AmplienceDashboardHomeFigures.periodFor(days)
     const summary = el("div", "summary")
     summary.setAttribute("aria-busy", "true")
     const headlineNode = headline()
@@ -659,19 +679,22 @@
       { key: "waiting", label: "Flow runs waiting for input" },
       {
         key: "failed",
-        label: "Flow runs failed in the last 7 days",
+        label: `Flow runs failed in the last ${daysText(days)}`,
         alert: true,
       },
       { key: "publishFailed", label: "Asset publishes failed", alert: true },
       { key: "changed", label: "Content changed since last published" },
       { key: "editions", label: "Editions starting in the next 48 hours" },
     ])
-    const trends = activity([
-      ["edited", "Content items edited"],
-      ["added", "Assets added"],
-      ["runs", "Flow runs"],
-      ["credits", "AI credits used"],
-    ])
+    const trends = activity(
+      [
+        ["edited", "Content items edited"],
+        ["added", "Assets added"],
+        ["runs", "Flow runs"],
+        ["credits", "AI credits used"],
+      ],
+      period.activity,
+    )
     const middle = el("div", "summary-row")
     middle.append(needs.section, trends.section)
 
@@ -716,8 +739,10 @@
     const figures = globalThis.AmplienceDashboardHomeFigures.load(hub, {
       orgName: decodeURIComponent(window.location.pathname.split("/")[1] || ""),
       mediaHubTag: mediaHubTag(),
+      days,
     })
     show(figures, {
+      days,
       tiles,
       needs: needs.slots,
       cards,

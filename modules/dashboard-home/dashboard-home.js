@@ -10,7 +10,10 @@
 // (dashboard-home.content.js), Assets and Automation.
 //
 // The view is kept in the URL hash, so Back/Forward, reloads and links work:
-//   #overview             Overview, Summary sub-tab
+//   #overview             Overview, Summary sub-tab (last 7 days)
+//   #overview?days=30     Overview, Summary sub-tab over the last 30 days (any
+//                         whole number of days up to MAX_DAYS works; the
+//                         switch offers 7 and 30)
 //   #overview/<sub-tab>   Overview, another sub-tab (content, assets, ...)
 //   #dashboard/<name>     a hub's dashboard extension, by its registered name
 // The hub isn't: the app's hub picker owns that. Clicks add history entries;
@@ -68,6 +71,11 @@
     ["assets", "Assets"],
     ["automation", "Automation"],
   ]
+  // The Summary's periods offered by its switch, in days; the first is the
+  // default. The URL may ask for any other up to MAX_DAYS (beyond that
+  // Activity gets too many bars and the asset counts slow down).
+  const PERIODS = [7, 30]
+  const MAX_DAYS = 30
 
   let enabled = false
   let pollTimer = null
@@ -85,6 +93,7 @@
   // extension's name, or null for Overview. Both are kept across hub switches.
   let selectedName = null
   let subTabId = SUB_TABS[0][0]
+  let days = PERIODS[0]
   let disconnectFrame = null
 
   // A single-segment path is the username root only if the icon bar's links live
@@ -101,18 +110,21 @@
 
   function viewHash() {
     if (selectedName) return `#dashboard/${encodeURIComponent(selectedName)}`
-    return subTabId === SUB_TABS[0][0] ? "#overview" : `#overview/${subTabId}`
+    if (subTabId !== SUB_TABS[0][0]) return `#overview/${subTabId}`
+    return days === PERIODS[0] ? "#overview" : `#overview?days=${days}`
   }
 
   // Take the view from the hash, if it names one; returns whether it did.
   function readHash() {
-    const match = window.location.hash.match(/^#(overview|dashboard)(?:\/(.+))?$/)
+    const match = window.location.hash.match(/^#(overview|dashboard)(?:\/([^?]+))?(?:\?days=(\d+))?$/)
     if (!match) return false
     if (match[1] === "dashboard" && match[2]) {
       selectedName = decodeURIComponent(match[2])
     } else {
       selectedName = null
       subTabId = SUB_TABS.some(([id]) => id === match[2]) ? match[2] : SUB_TABS[0][0]
+      const asked = Number(match[3])
+      days = asked >= 1 && asked <= MAX_DAYS ? asked : PERIODS[0]
     }
     return true
   }
@@ -130,10 +142,10 @@
   // Back/Forward between two views of the dashboard: follow the hash.
   function followHash() {
     const before = viewHash()
-    if (!readHash()) {
-      writeHash(false) // no view in the URL (e.g. the logo link): show ours
-      return
-    }
+    // No view in the URL (e.g. the logo link): show ours. An unknown sub-tab,
+    // or a period out of range, reads as the default; the URL then says so.
+    readHash()
+    writeHash(false)
     if (viewHash() !== before) render()
   }
 
@@ -215,10 +227,32 @@
     })
   }
 
+  // The Summary's period: the same control, as a pair of toggle buttons.
+  function renderPeriods(onSelect) {
+    const bar = el("div", "amplience-dashboard-home__segmented")
+    bar.setAttribute("role", "group")
+    bar.setAttribute("aria-label", "Period")
+    PERIODS.forEach((count) => {
+      const button = el("button", "amplience-dashboard-home__segment", `${count} days`)
+      button.type = "button"
+      button.dataset.days = String(count)
+      button.addEventListener("click", () => onSelect(count))
+      bar.appendChild(button)
+    })
+    return bar
+  }
+
+  function markPeriod(bar) {
+    bar.hidden = subTabId !== "summary"
+    bar.querySelectorAll("button").forEach((button) => {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.days) === days))
+    })
+  }
+
   function renderSubTab(body, select) {
     body.replaceChildren()
     if (subTabId === "summary") {
-      globalThis.AmplienceDashboardHomeSummary.render(body, model.hub, { open: select })
+      globalThis.AmplienceDashboardHomeSummary.render(body, model.hub, { open: select, days })
     } else if (subTabId === "content") {
       globalThis.AmplienceDashboardHomeContent.render(body, model.hub)
     } else {
@@ -226,8 +260,8 @@
     }
   }
 
-  // The page header (sub-tabs) stays put while the selected sub-tab scrolls
-  // under it.
+  // The page header (sub-tabs, and the Summary's period) stays put while the
+  // selected sub-tab scrolls under it.
   function renderOverview() {
     const page = el("div", "amplience-dashboard-home__scroll")
     const head = el("div", "amplience-dashboard-home__page-head")
@@ -237,12 +271,22 @@
       subTabId = id
       writeHash(true)
       markSubTab(bar)
+      markPeriod(periods)
       page.scrollTop = 0
       renderSubTab(body, select)
     }
+    function selectPeriod(count) {
+      if (count === days) return
+      days = count
+      writeHash(true)
+      markPeriod(periods)
+      renderSubTab(body, select)
+    }
     const bar = renderSubTabs(select)
+    const periods = renderPeriods(selectPeriod)
     markSubTab(bar)
-    head.appendChild(bar)
+    markPeriod(periods)
+    head.append(bar, periods)
     page.append(head, body)
     mainPane.appendChild(page)
     renderSubTab(body, select)
@@ -401,7 +445,8 @@
     layout()
     // The URL's view if it names one (Back, a reload, a link), else the last
     // one shown (e.g. arriving by the logo), written into the URL.
-    if (!readHash()) writeHash(false)
+    readHash()
+    writeHash(false)
     load()
   }
 

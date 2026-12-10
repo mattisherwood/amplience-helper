@@ -170,9 +170,10 @@ html[data-amplience-dashboard-home="enabled"]
   top: 0;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--mantine-spacing-md);
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
   padding: var(--mantine-spacing-md) var(--mantine-spacing-md)
     var(--mantine-spacing-sm);
   background: var(--amplience-dashboard-home-page);
@@ -183,9 +184,9 @@ html[data-amplience-dashboard-home="enabled"]
   padding: 0 var(--mantine-spacing-md) var(--mantine-spacing-md);
 }
 
-/* Sub-tabs, drawn like the app's SegmentedControl: a tinted track with the
-   chosen segment as a tile in the card colour (as the app's own do in both
-   modes). */
+/* Sub-tabs and the Summary's period, drawn like the app's SegmentedControl:
+   a tinted track with the chosen segment as a tile in the card colour (as
+   the app's own do in both modes). */
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__segmented {
   display: inline-flex;
@@ -205,6 +206,7 @@ html[data-amplience-dashboard-home="enabled"]
   font: inherit;
   font-size: var(--amplience-font-size-body-2, 13px);
   line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background-color 0.1s,
@@ -221,7 +223,14 @@ html[data-amplience-dashboard-home="enabled"]
 }
 
 html[data-amplience-dashboard-home="enabled"]
-  .amplience-dashboard-home__segment[aria-selected="true"] {
+  .amplience-dashboard-home__segmented[hidden] {
+  display: none;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__segment[aria-selected="true"],
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__segment[aria-pressed="true"] {
   background: var(--amplience-dashboard-home-card);
   box-shadow: var(--mantine-shadow-xs);
   font-weight: var(--amplience-font-weight-medium, 500);

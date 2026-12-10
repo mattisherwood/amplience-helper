@@ -4,21 +4,25 @@
 // (AI credits are organisation-wide). Each group loads, and can fail, on its
 // own, so one slow or refused API doesn't hold up the rest.
 //
-//  - content   CMS facets: items edited in the last 7 days (and the 7 before,
-//              and per day for 14), assigned to you, published at their latest
+//  - content   CMS facets: items edited in the period (and the one before,
+//              and per day), assigned to you, published at their latest
 //              version or changed since (Content Management API)
 //  - editions  editions starting in the next 48 hours
 //  - flows     Workforce flows, how many are enabled (GraphQL)
-//  - runs      flow runs in the last 7 days (and the 7 before, and per day),
+//  - runs      flow runs in the period (and the one before, and per day),
 //              how many succeeded, failed or are waiting, the busiest flow
 //              (GraphQL)
 //  - reviews   open review tasks (GraphQL)
 //  - credits   the organisation's AI credit balance this month (GraphQL)
 //  - usage     where and when AI credits went: per feature this month, per
-//              day for 14 days (the organisation's credit report)
-//  - assets    DAM facets: assets added in the last 7 days (and the 7 before,
+//              day (the organisation's credit reports)
+//  - assets    DAM facets: assets added in the period (and the one before,
 //              and per day), published, failed publishes, images with alt
 //              text (DAM API)
+//
+// The period is the Summary's number of days, 7 or 30 from its switch
+// (periodFor): figures cover it and compare it with the same length before;
+// Activity's per-day counts cover the period, but at least 14 days.
 //
 // "Per day" means rolling 24-hour windows back from now (index 0 is the last
 // 24 hours), the way the APIs' relative date ranges work.
@@ -34,8 +38,8 @@
 // refetch everything.
 //
 // Exposed as globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName,
-// mediaHubTag }), which returns { content, editions, flows, runs, reviews,
-// credits, usage, assets }, each a promise.
+// mediaHubTag, days }), which returns { content, editions, flows, runs,
+// reviews, credits, usage, assets }, each a promise; and periodFor(days).
 
 ;(function () {
   "use strict"
@@ -45,11 +49,11 @@
   }
 
   const DAY = 24 * 60 * 60 * 1000
-  const WINDOW = 7 * DAY // "the last 7 days"; compared with the 7 before
-  const DAYS = 14 // daily activity: the last 14 days
   const SOON = 2 * DAY // editions "starting soon"
   const PAGE = 50 // the GraphQL API's largest page
-  const MAX_RUN_PAGES = 10 // flow runs have no date filter: page back, capped
+  // Flow runs have no date filter, so they're read back page by page, capped:
+  // reaching back 14 days (7-day period) or 60 (30-day period).
+  const MAX_RUN_PAGES = (days) => (days > 7 ? 20 : 10)
   const MAX_FLOW_PAGES = 4
   const KEEP_FOR = 60 * 1000
 
@@ -81,21 +85,39 @@
 
   // ---- CMS -----------------------------------------------------------------
 
-  // Cumulative counts for the last 1..14 days -> one count per day, most
-  // recent first. The days are rolling 24-hour windows back from now.
-  function perDay(cumulative) {
-    return cumulative.map((total, index) => total - (index ? cumulative[index - 1] : 0))
+  // A Summary period of `days` (7 or 30 from the switch, up to 30 from the
+  // URL): the figures cover the last `days` and compare them with the `days`
+  // before; Activity shows `activity` days (at least 14, so a 7-day period
+  // shows the comparison too).
+  // `reach` is how far back anything needs to go.
+  function periodFor(days) {
+    const activity = Math.max(14, days)
+    return { days, activity, reach: Math.max(activity, 2 * days) }
   }
 
-  const DAY_NUMBERS = Array.from({ length: DAYS }, (_, index) => index + 1)
+  // The day counts to ask cumulative totals for: every day of Activity
+  // (1, 2, ... activity), plus the period and twice it, for the comparison.
+  function dayNumbers(period) {
+    const numbers = Array.from({ length: period.activity }, (_, index) => index + 1)
+    return Array.from(new Set(numbers.concat(period.days, 2 * period.days)))
+  }
 
-  async function content(hub, me) {
+  // From cumulative totals by day count ({ 1: n, 2: n, ... }): the period's
+  // total, the one before it, and one count per day for Activity (most recent
+  // first). The days are rolling 24-hour windows back from now.
+  function split(period, totals) {
+    const daily = []
+    for (let day = 1; day <= period.activity; day++) daily.push(totals[day] - (day > 1 ? totals[day - 1] : 0))
+    return { now: totals[period.days], before: totals[2 * period.days] - totals[period.days], daily }
+  }
+
+  async function content(hub, me, period) {
     const fields = [
       { facetAs: "ENUM", field: "schema" },
       { facetAs: "ENUM", field: "assignees" },
       { facetAs: "ENUM", field: "publishingStatus" },
-      // Cumulative: edited in the last 1, 2, ... 14 days.
-      ...DAY_NUMBERS.map((day) => ({
+      // Cumulative: edited in the last 1, 2, ... days (see dayNumbers).
+      ...dayNumbers(period).map((day) => ({
         facetAs: "DATE", field: "lastModifiedDate", name: `d${day}`, range: { start: "NOW", end: `-${day}:DAYS` },
       })),
     ]
@@ -106,13 +128,12 @@
       { fields, returnEntities: false },
     )
     const facets = (result.data && result.data._facets) || {}
-    const cumulative = DAY_NUMBERS.map((day) => sum(facets[`d${day}`]))
-    const edited = cumulative[6]
+    const edits = split(period, Object.fromEntries(dayNumbers(period).map((day) => [day, sum(facets[`d${day}`])])))
     return {
       total: sum(facets.schema),
-      edited,
-      editedBefore: cumulative[13] - edited,
-      daily: perDay(cumulative),
+      edited: edits.now,
+      editedBefore: edits.before,
+      daily: edits.daily,
       assignedToMe: me ? countOf(facets.assignees, me) : null,
       latest: countOf(facets.publishingStatus, "LATEST"),
       changedSincePublished: countOf(facets.publishingStatus, "EARLIER"),
@@ -211,19 +232,19 @@
     }
   }
 
-  // The hub's flow runs in the last 7 days (and the 7 before, and per day).
+  // The hub's flow runs in the period (and the one before, and per day).
   // Loaded apart from flows(), so a problem with runs doesn't hide the flow
   // count; the busiest flow is named from flows() if that loaded.
-  async function runs(ctx, flowsLoaded) {
+  async function runs(ctx, flowsLoaded, period) {
     const now = Date.now()
-    const windowStart = now - WINDOW
-    const before = now - 2 * WINDOW
+    const windowStart = now - period.days * DAY
+    const before = now - 2 * period.days * DAY
     const id = ctx.cmsHubId
     const runsOf = (data) => data.cmsHub.contentFlowRuns
     const [runList, waitingList, labels] = await Promise.all([
-      // Newest first: stop once a page reaches back past the 14 days.
-      pages(RUNS_QUERY, { id }, runsOf, MAX_RUN_PAGES,
-        (batch) => batch.length && Date.parse(batch[batch.length - 1].createdDate) < before),
+      // Newest first: stop once a page reaches back as far as needed.
+      pages(RUNS_QUERY, { id }, runsOf, MAX_RUN_PAGES(period.days),
+        (batch) => batch.length && Date.parse(batch[batch.length - 1].createdDate) < now - period.reach * DAY),
       // Waiting for someone, however old (a page is plenty to count).
       pages(RUNS_BY_STATUS_QUERY, { id, statuses: ["PAUSED"] }, runsOf, 1),
       flowsLoaded.then((f) => f.labels, () => new Map()),
@@ -243,10 +264,10 @@
       if (label) byFlow.set(label, (byFlow.get(label) || 0) + 1)
     })
     const busiest = Array.from(byFlow).sort((a, b) => b[1] - a[1])[0]
-    const daily = new Array(DAYS).fill(0)
+    const daily = new Array(period.activity).fill(0)
     runList.items.forEach((run) => {
       const day = Math.floor((now - Date.parse(run.createdDate)) / DAY)
-      if (day >= 0 && day < DAYS) daily[day]++
+      if (day >= 0 && day < period.activity) daily[day]++
     })
     // If paging stopped at the cap, the oldest runs read may still be inside
     // a window, so its count is a lower bound.
@@ -331,22 +352,31 @@
     return "Other"
   }
 
-  async function usage(ctx) {
+  async function usage(ctx, period) {
     const now = new Date()
-    const months = [[now.getUTCFullYear(), now.getUTCMonth() + 1]]
-    // The 14 days reach back into last month for the first 2 weeks of one.
-    if (now.getUTCDate() <= DAYS) {
-      const previous = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
-      months.push([previous.getUTCFullYear(), previous.getUTCMonth() + 1])
+    // Every month Activity's days reach into, this one first (its rows also
+    // give the split by feature).
+    const months = []
+    const oldest = new Date(now.getTime() - period.activity * DAY)
+    let year = now.getUTCFullYear()
+    let month = now.getUTCMonth() // 0-based
+    while (year > oldest.getUTCFullYear() || (year === oldest.getUTCFullYear() && month >= oldest.getUTCMonth())) {
+      months.push([year, month + 1])
+      month -= 1
+      if (month < 0) {
+        month = 11
+        year -= 1
+      }
     }
-    const [thisMonth, lastMonth = []] = await Promise.all(months.map(([year, month]) => reportRows(ctx.orgId, year, month)))
+    const reports = await Promise.all(months.map(([year, month]) => reportRows(ctx.orgId, year, month)))
+    const thisMonth = reports[0]
 
-    const daily = new Array(DAYS).fill(0)
-    thisMonth.concat(lastMonth).forEach((row) => {
+    const daily = new Array(period.activity).fill(0)
+    reports.flat().forEach((row) => {
       if (row.type !== "debit") return
       // Report dates have no zone; they're UTC.
       const day = Math.floor((now.getTime() - Date.parse(`${row.date}Z`)) / DAY)
-      if (day >= 0 && day < DAYS) daily[day] += Number(row.change) || 0
+      if (day >= 0 && day < period.activity) daily[day] += Number(row.change) || 0
     })
 
     const byFeature = new Map()
@@ -373,14 +403,14 @@
     return mediaHub
   }
 
-  async function assets(mediaHubId) {
+  async function assets(mediaHubId, period) {
     const query = (alias, field, text) => ({ type: "query", field, query: text, alias })
     const data = await host().dam("/assets/facets", {
       facets: [
         { type: "enum", field: "type", limit: 100 },
         { type: "enum", field: "publishStatus", limit: 100 },
-        // Cumulative: added in the last 1, 2, ... 14 days.
-        ...DAY_NUMBERS.map((day) => query(`added${day}`, "created", `created:[NOW-${day}DAYS TO NOW]`)),
+        // Cumulative: added in the last 1, 2, ... days (see dayNumbers).
+        ...dayNumbers(period).map((day) => query(`added${day}`, "created", `created:[NOW-${day}DAYS TO NOW]`)),
         query("publishFailed", "lastPublish.status", "lastPublish.status:FAILED"),
         query("imagesWithAlt", "altText.defaultDescription", "type:image AND altText.defaultDescription:*"),
       ],
@@ -389,39 +419,41 @@
     const counts = (name) => (facets[name] && facets[name].counts) || []
     const valueOf = (name, value) => Number((counts(name).find((entry) => entry.value === value) || {}).count || 0)
     const queried = (name) => Number((facets[name] && facets[name].count) || 0)
-    const cumulative = DAY_NUMBERS.map((day) => queried(`added${day}`))
-    const added = cumulative[6]
+    const additions = split(period, Object.fromEntries(dayNumbers(period).map((day) => [day, queried(`added${day}`)])))
     return {
       total: counts("type").reduce((total, entry) => total + Number(entry.count), 0),
       images: valueOf("type", "image"),
       imagesWithAlt: queried("imagesWithAlt"),
       published: valueOf("publishStatus", "PUBLISHED"),
-      added,
-      addedBefore: cumulative[13] - added,
-      daily: perDay(cumulative),
+      added: additions.now,
+      addedBefore: additions.before,
+      daily: additions.daily,
       publishFailed: queried("publishFailed"),
     }
   }
 
   // ---- entry ---------------------------------------------------------------
 
-  function load(hub, { orgName, mediaHubTag }) {
+  // days: the Summary's period, 7 or 30. Groups that depend on it are kept
+  // per period too, so switching back is instant.
+  function load(hub, { orgName, mediaHubTag, days = 7 }) {
+    const period = periodFor(days)
     const ctx = remember(`context:${hub.id}`, () => context(hub, orgName))
     const flowsLoaded = ctx.then((c) => remember(`flows:${hub.id}`, () => flows(c)))
     return {
-      content: remember(`content:${hub.id}`, async () => content(hub, await host().currentUserId())),
+      content: remember(`content:${hub.id}:${days}`, async () => content(hub, await host().currentUserId(), period)),
       editions: remember(`editions:${hub.id}`, () => editions(hub)),
       flows: flowsLoaded,
-      runs: ctx.then((c) => remember(`runs:${hub.id}`, () => runs(c, flowsLoaded))),
+      runs: ctx.then((c) => remember(`runs:${hub.id}:${days}`, () => runs(c, flowsLoaded, period))),
       reviews: ctx.then((c) => remember(`reviews:${hub.id}`, () => reviews(c))),
       credits: ctx.then((c) => remember(`credits:${c.orgId}`, () => credits(c))),
-      usage: ctx.then((c) => remember(`usage:${c.orgId}`, () => usage(c))),
+      usage: ctx.then((c) => remember(`usage:${c.orgId}:${days}`, () => usage(c, period))),
       assets: ctx.then((c) => {
         const mediaHub = mediaHubFor(c, mediaHubTag)
-        return remember(`assets:${mediaHub.id}`, () => assets(mediaHub.id))
+        return remember(`assets:${mediaHub.id}:${days}`, () => assets(mediaHub.id, period))
       }),
     }
   }
 
-  globalThis.AmplienceDashboardHomeFigures = { load: load }
+  globalThis.AmplienceDashboardHomeFigures = { load: load, periodFor: periodFor }
 })()
