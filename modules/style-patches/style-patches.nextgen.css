@@ -98,35 +98,59 @@
     }
   }
 
-  /* Preview header: the controls wrap onto more rows in a narrow pane     */
-  /* instead of running under the buttons on the right, and the dropdowns  */
-  /* become pills. Targets the panel header beside the scaled viewport and */
-  /* its hashed `_leftSection_*` / `_rightSection_*` classes; if those     */
-  /* change, the native single row shows.                                  */
+  /* Preview header: drop the "Preview" title and let the controls wrap    */
+  /* onto more rows within their section, keeping the buttons on the right */
+  /* in the top-right corner. The dropdowns become pills showing their     */
+  /* selected value. Targets the panel header beside the scaled viewport   */
+  /* and its hashed `_title_*`, `_leftSection_*` and `_rightSection_*`     */
+  /* classes; if those change, the native single row shows.                */
   [data-testid="panel-layout"]:has([data-testid="scaled-viewport"])
     > [class*="_header_"] {
-    flex-wrap: wrap;
+    align-items: flex-start;
     height: auto;
+    min-width: 0;
 
-    /* Wraps whole onto its own row, then wraps within it if still too wide */
+    > [class*="_title_"] {
+      display: none;
+    }
+
     [class*="_leftSection_"] {
-      flex: 1 0 auto;
-      max-width: 100%;
       height: auto;
 
       > .mantine-Group-root {
         flex-wrap: wrap;
         height: auto;
+        min-width: 0;
+      }
+
+      .mantine-Select-input {
+        padding-left: calc(20px + var(--mantine-spacing-xs)) !important;
       }
     }
 
     [class*="_rightSection_"] {
       margin-inline-start: auto;
+      margin-block: 4px;
+
+      /* Rotate button doesn't currently work, so just display: none for its span */
+      span:has(button) {
+        display: none;
+      }
+
+      button,
+      a {
+        display: block;
+      }
     }
 
-    /* The icon-only selects sit in the left 43px of a 52px slot (set      */
-    /* inline), so 8px of padding on the left centres them in the pill     */
+    /* Natively icon-only: a 52px slot (inline, hence !important) and      */
+    /* transparent text, so the selection only showed in a tooltip. Show   */
+    /* the value and size each one to it (field-sizing), up to 180px, then */
+    /* truncate. 8px on the left balances the pill's padding.              */
     .mantine-Select-root {
+      width: auto !important;
+      max-width: min(180px, 100%) !important;
+      min-width: 0;
       box-sizing: content-box;
       padding-inline-start: 8px;
       border-radius: 99rem;
@@ -135,6 +159,22 @@
       &:hover {
         background: var(--mantine-color-primary-light-hover);
       }
+    }
+
+    .mantine-Select-input {
+      color: inherit !important;
+      field-sizing: content;
+      text-overflow: ellipsis;
+
+      /* Chrome drops the ellipsis on a focused input (and the select keeps */
+      /* focus after a pick), so we could fade the clipped edge instead             */
+      /* &:focus {
+        mask-image: linear-gradient(
+          to right,
+          #000 calc(100% - 3rem),
+          transparent calc(100% - 2rem)
+        );
+      } */
     }
 
     .mantine-Checkbox-root {
@@ -157,15 +197,17 @@
   /* that, it mustn't, or the free space is split between them.            */
   [data-pageheader-root] {
     flex-wrap: wrap;
+    justify-content: flex-end;
     row-gap: 12px;
     padding-block: var(--mantine-spacing-sm);
   }
 
   [data-pageheader-end] {
-    margin-inline-start: auto;
+    display: contents;
   }
 
-  [data-pageheader-root]:has(> [data-pageheader-end]) > [data-pageheader-close] {
+  [data-pageheader-root]:has(> [data-pageheader-end])
+    > [data-pageheader-close] {
     margin-inline-start: 0;
   }
 
@@ -174,6 +216,20 @@
   [data-testid="content-editor:form"]
     > :has([data-testid="content-form:collapse-expand-control"]) {
     padding-block: 0 var(--mantine-spacing-xs) !important;
+  }
+
+  /* Content editor Navigator (items with child items): its header         */
+  /* controls only show on hover and sit ~3px high, as the button is inline */
+  /* in a span. Always show them, and block the button so it centres.      */
+  /* The sidebar's panel-stack headers keep their hover-to-reveal.         */
+  [data-testid="content-editor-screen::with-navigator"]
+    [data-testid="panel-stack:header"]
+    > .mantine-Group-root {
+    opacity: 1;
+
+    button {
+      display: block;
+    }
   }
 
   /* Content editor: the locale switcher natively reads as plain text (a   */
@@ -186,6 +242,7 @@
       height: 28px;
       border-radius: 99rem;
       background: var(--mantine-color-primary-light);
+      cursor: pointer;
     }
 
     &:hover > .mantine-Badge-root {
@@ -204,6 +261,7 @@
     /* Hide the overflow so the border-radii show */
     /* and allow items to come in from far left   */
     overflow: hidden;
+    padding: 0;
 
     /* Prevent select border from nudging layout or card/thumbnail contents */
     &[data-selected="true"] {
@@ -211,87 +269,106 @@
       outline: solid 1px var(--mantine-color-primary-7);
     }
 
-    /* Actions */
-    > .mantine-Stack-root > .mantine-Flex-root + div {
+    /* Keyboard focus ring on the card itself. Natively it has none (its   */
+    /* outline-style stays `none` when focused). Matches Mantine's ring.   */
+    /* After the selected rule so it wins on a selected card, which still */
+    /* shows its inset blue border, so focus and selection stay distinct. */
+    &:focus-visible {
+      outline: 2px solid var(--mantine-primary-color-filled);
+      outline-offset: 2px;
+    }
+
+    > .mantine-Stack-root > .mantine-Flex-root {
       position: absolute;
-      inset: auto 0 0;
       z-index: 1;
+      background: rgba(255 255 255 / 0.75);
+      backdrop-filter: blur(3px);
+      box-shadow: 0 0 5px rgba(0 0 0 / 0.1);
+      padding: var(--mantine-spacing-xs);
+      width: 100%;
 
-      &::before {
-        content: "";
+      /* Actions */
+      + div {
         position: absolute;
-        inset: 0;
-        z-index: -1;
-        background: linear-gradient(
-          180deg,
-          rgba(0, 0, 0, 0) 0,
-          rgba(0, 0, 0, 0.1) 100%
-        );
-        opacity: 0;
-        transition: opacity 0.15s ease-in-out;
-      }
+        inset: auto 0 0;
+        z-index: 1;
 
-      > .mantine-Flex-root {
-        padding: var(--mantine-spacing-xs);
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          background: linear-gradient(
+            180deg,
+            rgba(0, 0, 0, 0) 0,
+            rgba(0, 0, 0, 0.1) 100%
+          );
+          opacity: 0;
+          transition: opacity 0.15s ease-in-out;
+        }
 
-        > .mantine-Group-root {
-          display: contents;
+        > .mantine-Flex-root {
+          padding: var(--mantine-spacing-xs);
 
-          > span {
-            order: 2;
-            margin-left: auto;
+          > .mantine-Group-root {
+            display: contents;
 
-            /* Has a locale badge */
-            &:has(+ span) {
-              margin-left: 0;
+            > span {
+              order: 2;
+              margin-left: auto;
+
+              /* Has a locale badge */
+              &:has(+ span) {
+                margin-left: 0;
+              }
+
+              /* Locale badge */
+              + span {
+                order: 1;
+              }
             }
+          }
 
-            /* Locale badge */
-            + span {
-              order: 1;
-            }
+          [data-testid="inline:assignee"] {
+            background: var(--mantine-color-white);
+            border-radius: 99px;
+            color: var(--mantine-color-black);
+            transition:
+              opacity 0.15s ease,
+              margin-left 0.15s ease-in-out;
+          }
+
+          /* We had to push the assignee avatar rather than the label button, */
+          /* as the label button has to remain on screen (even if opacity:0)  */
+          /* for the label modal to work.                                     */
+          &:not(:has(.mantine-Badge-root)) [data-testid="inline:assignee"] {
+            margin-left: -34px;
           }
         }
 
-        [data-testid="inline:assignee"] {
-          background: var(--mantine-color-white);
-          border-radius: 99px;
-          color: var(--mantine-color-black);
-          transition:
-            opacity 0.15s ease,
-            margin-left 0.15s ease-in-out;
-        }
+        /* TODO: We could do with a hover effect here */
+        /* button,
+        span[role="button"] {
+          &:hover {
+            opacity: 0.9;
+          }
+        } */
 
-        /* We had to push the assignee avatar rather than the label button, */
-        /* as the label button has to remain on screen (even if opacity:0)  */
-        /* for the label modal to work.                                     */
-        &:not(:has(.mantine-Badge-root)) [data-testid="inline:assignee"] {
-          margin-left: -34px;
-        }
-      }
+        /* Label buttons */
+        button {
+          /* Existing label button */
+          > div {
+            cursor: pointer;
+          }
 
-      /* TODO: We could do with a hover effect here */
-      /* button,
-      span[role="button"] {
-        &:hover {
-          opacity: 0.9;
-        }
-      } */
-
-      /* Label buttons */
-      button {
-        /* Existing label button */
-        > div {
-          cursor: pointer;
-        }
-
-        /* Empty label button */
-        &:has(> [data-testid="icon"]) {
-          --amplience-icon-size-m2: 18px;
-          padding: 4px;
-          border-radius: 99px;
-          background: var(--mantine-color-white);
-          color: var(--mantine-color-black);
+          /* Empty label button */
+          &:has(> [data-testid="icon"]) {
+            --amplience-icon-size-m2: 18px;
+            padding: 4px;
+            border-radius: 99px;
+            background: var(--mantine-color-white);
+            color: var(--mantine-color-black);
+          }
         }
       }
     }
@@ -299,9 +376,31 @@
     /* The preview thumbnail area */
     .mantine-Card-section {
       padding: 0 !important; /* important required to override inline styles */
+
+      /* Loading spinner over the preview: natively z-index 400, which puts */
+      /* it over the actions above (z-index 1) and Functional Patches' "+" */
+      /* add button (z-index 2) while the preview loads. 0 keeps it above  */
+      /* the preview's iframe (not positioned) but behind the buttons.     */
+      /* Targets: Mantine's LoadingOverlay root inside the card's preview  */
+      /* section. If it stops matching, the spinner covers them as before. */
+      .mantine-LoadingOverlay-root {
+        z-index: 0;
+      }
     }
 
-    &:hover {
+    /* Hover, or keyboard focus on the card or one of its buttons.         */
+    /* Natively the actions menu, empty status and empty assignee sit in   */
+    /* `._hoverReveal_*` (opacity 0, shown only on the card's :hover), so  */
+    /* tabbing to them focuses invisible buttons. Uses :focus-visible      */
+    /* rather than :focus-within, so a mouse click doesn't leave them      */
+    /* showing after the pointer moves away.                               */
+    /* Targets: the hashed CSS-module class `_hoverReveal_*`. If its       */
+    /* prefix changes, those buttons stay hidden until hover, as natively. */
+    &:is(:hover, :focus-visible, :has(:focus-visible)) {
+      [class*="_hoverReveal_"] {
+        opacity: 1;
+      }
+
       /* Actions */
       > .mantine-Stack-root > .mantine-Flex-root + div {
         &::before {

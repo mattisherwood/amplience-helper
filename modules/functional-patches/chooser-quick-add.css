@@ -1,0 +1,84 @@
+/*
+ * Functional Patches › One-click add in the content chooser (new UI)
+ *
+ * The "+" button that chooser-quick-add.js adds to each card in the "Choose
+ * content" dialog's thumbs view. Hidden until the card is hovered, or it (or
+ * one of its buttons) has keyboard focus, then shown in the middle of the
+ * card. :focus-visible rather than :focus-within, so clicking a card doesn't
+ * leave its "+" showing after the pointer moves to another card. Scoped to
+ * the patch's attribute so turning it off reverts straight away.
+ */
+
+[data-amplience-chooser-quick-add="enabled"] .amplience-chooser-quick-add {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  /* Above the card's preview iframe. */
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-top: 6px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--mantine-primary-color-filled, #0374dd);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.9);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+
+[data-amplience-chooser-quick-add="enabled"]
+  [data-testid="resource-card-shell"]:is(
+    :hover,
+    :focus-visible,
+    :has(:focus-visible)
+  )
+  > .amplience-chooser-quick-add {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+[data-amplience-chooser-quick-add="enabled"]
+  .amplience-chooser-quick-add:hover {
+  background: var(--mantine-primary-color-filled-hover, #025cb0);
+}
+
+[data-amplience-chooser-quick-add="enabled"]
+  .amplience-chooser-quick-add:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled, #0374dd);
+  outline-offset: 2px;
+}
+
+/* Cards that can't be chosen. */
+[data-amplience-chooser-quick-add="enabled"]
+  [data-testid="resource-card-shell"][data-disabled="true"]
+  > .amplience-chooser-quick-add {
+  display: none;
+}
+
+/*
+ * Card titles in the chooser: natively a separate click target
+ * ([data-row-interactive]) with a pointer cursor and hover colour, but
+ * clicking one does nothing here (it doesn't select the card, and items
+ * can't be opened from the chooser). Letting clicks pass through makes the
+ * title act like the rest of the card, so the card has just two actions:
+ * select (anywhere) and add (the "+"). Also drops the title's hover colour.
+ * If the selectors stop matching, the title behaves as before.
+ */
+[data-amplience-chooser-quick-add="enabled"]
+  [data-selection-scope="content-items.chooser"]
+  [data-testid="resource-card-shell"]
+  [data-row-interactive] {
+  pointer-events: none;
+}

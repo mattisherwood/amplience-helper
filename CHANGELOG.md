@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.12.2 - 2026-12-09
+
+### Summary
+
+The new UI's preview dropdowns now show what's selected, in a tidier header, and the content chooser gets back its one-click "+" add button.
+
+### Module Highlights
+
+- Functional Patches: In the new UI's "Choose content" dialog (thumbs view), hover over an item and click the "+" in its middle to add just that item, without selecting it and then clicking "Add". The classic UI had the same button. Clicking an item's title in that dialog now selects it too, like the rest of the card, instead of doing nothing. On by default; to turn it off, untick "One-click add in the content chooser" under "Enable Functional Patches" on the options page.
+- Functional Patches: In the new UI's thumbs views (the content library and the "Choose content" dialog), the Tab key now moves from item to item, through each item's own buttons, instead of wandering through every link inside each item's preview. On by default ("Skip thumbnail previews when tabbing" on the options page).
+- Style Patches: In the new UI's content preview, the visualisation, locale and device dropdowns now show the selected option (e.g. "it-IT (Italian Italy)", "Small Mobile (360×640)") instead of just an icon, so you no longer have to hover for the tooltip. The header also drops its "Preview" title, and its buttons stay in the top-right corner when the dropdowns wrap.
+- Style Patches: In the new UI's content cards (e.g. in the content library and the "Choose content" dialog), the preview's loading spinner no longer covers the card's buttons while the preview loads.
+- Style Patches: Thumbnails are a bit more edge-to-edge standardised.
+- Style Patches: Tabbing through the new UI's content cards now shows where you are: the focused card gets an outline, and its hover-only buttons (actions menu, status, assignee) appear while you tab through them, instead of being focused while invisible.
+- Style Patches: In the new UI's content editor, the Navigator's collapse button (on items with child items) is always visible and lines up with its title.
+
+---
+
 ## v2.12.1 - 2026-12-09
 
 ### Summary
