@@ -7,7 +7,8 @@
 // The header's tabs are the built-in "Overview" dashboard (first, and the
 // default) followed by the hub's own Dashboard-category extensions. Overview
 // has sub-tabs inside the page: Summary (dashboard-home.summary.js), Content
-// (dashboard-home.content.js), Assets and Automation.
+// (dashboard-home.content.js), Assets (dashboard-home.assets.js) and
+// Automation.
 //
 // The view is kept in the URL hash, so Back/Forward, reloads and links work:
 //   #overview             Overview, Summary sub-tab (last 7 days)
@@ -255,6 +256,8 @@
       globalThis.AmplienceDashboardHomeSummary.render(body, model.hub, { open: select, days })
     } else if (subTabId === "content") {
       globalThis.AmplienceDashboardHomeContent.render(body, model.hub)
+    } else if (subTabId === "assets") {
+      globalThis.AmplienceDashboardHomeAssets.render(body, model.hub)
     } else {
       body.appendChild(el("p", "amplience-dashboard-home__message", "Coming soon."))
     }

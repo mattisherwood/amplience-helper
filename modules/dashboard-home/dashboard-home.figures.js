@@ -39,7 +39,8 @@
 //
 // Exposed as globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName,
 // mediaHubTag, days }), which returns { content, editions, flows, runs,
-// reviews, credits, usage, assets }, each a promise; and periodFor(days).
+// reviews, credits, usage, assets }, each a promise; periodFor(days); and
+// mediaHub(hub, { orgName, mediaHubTag }), the media hub for the Assets tab.
 
 ;(function () {
   "use strict"
@@ -455,5 +456,11 @@
     }
   }
 
-  globalThis.AmplienceDashboardHomeFigures = { load: load, periodFor: periodFor }
+  // The media hub that goes with this hub ({ id, tag }), for the Assets
+  // sub-tab; the same lookup as the Summary's asset figures.
+  function mediaHub(hub, { orgName, mediaHubTag }) {
+    return remember(`context:${hub.id}`, () => context(hub, orgName)).then((c) => mediaHubFor(c, mediaHubTag))
+  }
+
+  globalThis.AmplienceDashboardHomeFigures = { load: load, periodFor: periodFor, mediaHub: mediaHub }
 })()

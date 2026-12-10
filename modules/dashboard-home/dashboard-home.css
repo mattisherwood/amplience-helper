@@ -242,10 +242,11 @@ html[data-amplience-dashboard-home="enabled"]
   outline-offset: 1px;
 }
 
-/* Content sub-tab (the content report) */
+/* The content and asset reports (Content and Assets sub-tabs) */
 
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__report {
+  container: report / inline-size;
   background: var(--amplience-dashboard-home-card);
   border: 1px solid var(--mantine-color-default-border);
   border-radius: var(--mantine-radius-lg);
@@ -282,7 +283,7 @@ html[data-amplience-dashboard-home="enabled"]
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 
 html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__chart {
@@ -293,7 +294,7 @@ html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__chart {
 
 html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__ring {
   position: relative;
-  max-width: 280px;
+  max-width: 220px;
   margin: 0 auto;
 }
 
@@ -1285,6 +1286,25 @@ html[data-amplience-dashboard-home="enabled"]
   border-radius: 50%;
 }
 
+/* Assets sub-tab (assets.js): a thumbnail where content rows have their
+   status icon, and the skeleton's icon the same size so nothing moves. */
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__thumb,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__assets
+  .amplience-dashboard-home__skeleton-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: calc(var(--mantine-spacing-sm) - var(--mantine-spacing-md));
+  border-radius: var(--mantine-radius-sm, 4px);
+}
+
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__thumb {
+  display: block;
+  object-fit: cover;
+  background: var(--amplience-dashboard-home-tint);
+}
+
 /* A filter pill's place (the Assigned content filters, the content report's
    repository filter): the height of the real one (a 13px line + 4px padding
    above and below). */
@@ -1350,5 +1370,31 @@ html[data-amplience-dashboard-home="enabled"]
   html[data-amplience-dashboard-home="enabled"]
     .amplience-dashboard-home__products {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---- Report donuts: 1, 2, 3 or 6 to a row -------------------------------- */
+/* Both reports have six donuts, so these always fill their rows (an auto-fit
+   grid left one on its own). Widths of the report card (the "report"
+   container), keeping each donut's cell about 240px or more. */
+
+@container report (min-width: 500px) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__charts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container report (min-width: 740px) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__charts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container report (min-width: 1460px) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__charts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }

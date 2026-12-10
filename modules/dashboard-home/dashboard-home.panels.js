@@ -31,6 +31,8 @@
 //    shared with the summary and content scripts so they all look alike
 //  - appLink(href, text, className), clickableRow(item, link): in-app links
 //    and whole-row click areas, shared with the summary script
+//  - card, tabBar, pagedList, row, timeAgo: the panels' building blocks,
+//    shared with the assets script so its panels match these
 
 ;(function () {
   "use strict"
@@ -193,7 +195,9 @@
     if (status) side.appendChild(status)
     if (meta) side.appendChild(meta)
     item.append(main, side)
-    clickableRow(item, title)
+    // A title that isn't a link (assets have no page of their own) leaves the
+    // row plain.
+    if (title.matches("a, button")) clickableRow(item, title)
     return item
   }
 
@@ -659,5 +663,10 @@
     skeletonCard: skeletonCard,
     appLink: appLink,
     clickableRow: clickableRow,
+    card: card,
+    tabBar: tabBar,
+    pagedList: pagedList,
+    row: row,
+    timeAgo: timeAgo,
   }
 })()

@@ -202,6 +202,7 @@
         "modules/dashboard-home/dashboard-home.figures.js",
         "modules/dashboard-home/dashboard-home.summary.js",
         "modules/dashboard-home/dashboard-home.content.js",
+        "modules/dashboard-home/dashboard-home.assets.js",
         "modules/dashboard-home/dashboard-home.js"
       ],
       "run_at": "document_start"

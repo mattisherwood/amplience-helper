@@ -39,7 +39,8 @@
 // are its Flows link plus "/runs"), so they follow the app's routes; if a
 // link disappears, its tile or row just isn't clickable. The app keeps its
 // list filters out of the URL, so the lists open unfiltered. Assigned to you
-// opens the Content sub-tab, and editions scroll to Scheduling.
+// opens the Content sub-tab, Asset publishes failed the Assets sub-tab (its
+// first list), and editions scroll to Scheduling.
 
 ;(function () {
   "use strict"
@@ -761,7 +762,7 @@
         key: "publishFailed",
         label: "Asset publishes failed",
         alert: true,
-        to: assets,
+        to: () => open("assets"),
       },
       {
         key: "changed",

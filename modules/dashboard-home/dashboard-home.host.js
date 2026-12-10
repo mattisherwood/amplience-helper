@@ -455,9 +455,10 @@
     return body.data
   }
 
-  // POST to the DAM API for one media hub (its uuid, not the GraphQL id).
+  // Call the DAM API for one media hub (its uuid, not the GraphQL id): a
+  // POST with a body, a GET without one.
   async function dam(path, body, mediaHubId) {
-    const result = await callApi("POST", path, body, DAM_API, {
+    const result = await callApi(body === undefined ? "GET" : "POST", path, body, DAM_API, {
       mediaHub: mediaHubId,
       headers: { Accept: "application/json", "x-amp-mode": "UI" },
     })

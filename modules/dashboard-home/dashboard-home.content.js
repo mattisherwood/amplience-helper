@@ -8,7 +8,9 @@
 // users are fetched only to turn ids into names. Uses the signed-in user's
 // token through AmplienceDashboardHomeHost (dashboard-home.host.js).
 //
-// Exposed as globalThis.AmplienceDashboardHomeContent.render(container, hub).
+// Exposed as globalThis.AmplienceDashboardHomeContent.render(container, hub),
+// plus .charts (donut drawing, colours, locale names and the repository
+// filter) for the Assets sub-tab's report.
 // The only filter is the repository (default: all). With no hub yet (it's
 // still being looked up) only the outline is drawn; it's rendered again once
 // the hub is known.
@@ -273,6 +275,7 @@
       : (error && error.message) || "Unknown error"
   }
 
+  // repositories: [{ id, label }] (content repositories, or the DAM's).
   function repositoryFilter(repositories, onChange) {
     const wrapper = el("label", "amplience-dashboard-home__filter")
     const select = el("select", "amplience-dashboard-home__filter-select")
@@ -347,5 +350,8 @@
     panelsApi.render(panels, hub, lookups)
   }
 
-  globalThis.AmplienceDashboardHomeContent = { render: render }
+  globalThis.AmplienceDashboardHomeContent = {
+    render: render,
+    charts: { donut, skeletonDonut, colour, localeLabel, repositoryFilter, NEUTRAL },
+  }
 })()
