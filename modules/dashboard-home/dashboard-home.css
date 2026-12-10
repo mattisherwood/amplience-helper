@@ -728,10 +728,14 @@ html[data-amplience-dashboard-home="enabled"]
 
 /* ---- Summary sub-tab (dashboard-home.summary.js) ------------------------- */
 
+/* The Summary is a size container, so its grids below can pick their column
+   counts from the pane's width (which depends on the app's sidebar), not the
+   window's. */
 html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__summary {
   display: flex;
   flex-direction: column;
   gap: var(--mantine-spacing-md);
+  container-type: inline-size;
 }
 
 html[data-amplience-dashboard-home="enabled"]
@@ -743,10 +747,11 @@ html[data-amplience-dashboard-home="enabled"]
   line-height: 1.5;
 }
 
-/* Four stat tiles in a row, wrapping on narrow screens. */
+/* Four stat tiles: 1, 2 or 4 to a row (never 3, which would leave one on
+   its own), stepping up at the container widths at the end of this file. */
 html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: 1fr;
   gap: var(--mantine-spacing-md);
 }
 
@@ -796,27 +801,259 @@ html[data-amplience-dashboard-home="enabled"]
   white-space: nowrap;
 }
 
-/* Activity: a row of daily bars along the bottom of the card. */
+/* Activity (summary.js activity()): small multiples, one row of daily bars
+   per measure, each to its own scale. A two-column grid: the measure's name
+   and 14-day total, then its bars; the time axis sits under the bars. */
 html[data-amplience-dashboard-home="enabled"]
-  .amplience-dashboard-home__activity {
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
-  height: 160px;
-  padding: var(--mantine-spacing-xs) 0;
+  .amplience-dashboard-home__activity-card {
+  position: relative; /* for the hover tooltip */
 }
 
 html[data-amplience-dashboard-home="enabled"]
-  .amplience-dashboard-home__activity-bar {
+  .amplience-dashboard-home__panel-note {
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-caption, 12px);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+  padding-top: var(--mantine-spacing-xs);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-name {
+  overflow: hidden;
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-body-2, 13px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-label
+  .amplience-dashboard-home__figure {
+  color: var(--mantine-color-text);
+  font-size: var(--amplience-font-size-title, 16px);
+  font-weight: var(--amplience-font-weight-semibold, 600);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The bars sit on a hairline baseline; a day with nothing has no bar. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 36px;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+/* Each day's whole column is its hover target. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-day {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  height: 100%;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-bar,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-skeleton {
   flex: 1;
   border-radius: 4px 4px 0 0;
 }
 
-/* One card per product, its link pinned to the bottom so they line up. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-bar {
+  background: var(--mantine-color-blue-6, #3590e4);
+  transition: opacity 0.1s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-bars.has-active
+  .amplience-dashboard-home__activity-day:not(.is-active)
+  .amplience-dashboard-home__activity-bar {
+  opacity: 0.45;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(-1 * var(--mantine-spacing-xs));
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-caption, 12px);
+}
+
+/* The day tooltip sits centred above the hovered column. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__activity-card
+  .amplience-dashboard-home__tip {
+  transform: translate(-50%, calc(-100% - 6px));
+}
+
+/* AI usage meter (summary.js usageMeter): the track is the month's
+   allowance, the fill the credits used, made of one segment per feature. At
+   rest they share the app's blue and read as one bar; hovering or focusing
+   it colours them (each feature's fixed --feature-colour), opens 2px gaps
+   and shows the key, floating under the bar so the card doesn't resize. */
+/* The meter's hover area reaches 8px above and below the thin bar (the
+   padding, offset by negative margins so the card's layout doesn't change),
+   and the key starts right where it ends, so the pointer can reach the key
+   without ever leaving the hover area. */
+html[data-amplience-dashboard-home="enabled"] .amplience-dashboard-home__meter {
+  position: relative;
+  width: 100%;
+  margin: -2px 0 -4px;
+  padding: 8px 0;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-track {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--amplience-dashboard-home-tint);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-skeleton {
+  display: block;
+  height: 100%;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-fill {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  transition: gap 0.15s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-segment {
+  flex: 1 1 0;
+  min-width: 0;
+  background: var(--mantine-color-blue-6, #3590e4);
+  transition: background-color 0.15s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter.has-split:is(:hover, :focus-within)
+  .amplience-dashboard-home__meter-fill {
+  gap: 2px;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter.has-split:is(:hover, :focus-within)
+  .amplience-dashboard-home__meter-segment {
+  background: var(--feature-colour);
+}
+
+/* The key: a small card under the bar, over whatever is below. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-key {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  right: 0;
+  left: 0;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-sm, 8px);
+  background: var(--mantine-color-white, #fff);
+  box-shadow: var(--mantine-shadow-xs);
+  visibility: hidden;
+  opacity: 0;
+  /* Hiding waits a moment, so a slightly wandering pointer doesn't lose it. */
+  transition:
+    opacity 0.15s 0.1s,
+    visibility 0.15s 0.1s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter.has-split:is(:hover, :focus-within)
+  .amplience-dashboard-home__meter-key {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-key-title {
+  margin: 0 0 4px;
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-caption, 12px);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-key-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-key-row {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  color: var(--mantine-color-text);
+  font-size: var(--amplience-font-size-body-2, 13px);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--feature-colour);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__meter-key-value {
+  color: var(--amplience-dashboard-home-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__meter
+    :is(
+      .amplience-dashboard-home__meter-fill,
+      .amplience-dashboard-home__meter-segment,
+      .amplience-dashboard-home__meter-key
+    ) {
+    transition: none;
+  }
+}
+
+/* One card per product, its link pinned to the bottom so they line up.
+   1, 2 or 4 to a row, like the stat tiles (container widths at the end of
+   this file). */
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__products {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: 1fr;
   gap: var(--mantine-spacing-md);
 }
 
@@ -961,5 +1198,38 @@ html[data-amplience-dashboard-home="enabled"]
     .amplience-dashboard-home__chart
     path.amplience-dashboard-home__skeleton-ring {
     animation: none;
+  }
+}
+
+/* ---- Summary columns: 1, 2 or 4, never 3 --------------------------------- */
+/* Widths of the Summary (the container), chosen so each column keeps about
+   the minimum width the old auto-fit grids used: 180px for a stat tile,
+   220px for a product card. */
+
+@container (min-width: 380px) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 480px) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 780px) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 960px) {
+  html[data-amplience-dashboard-home="enabled"]
+    .amplience-dashboard-home__products {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

@@ -4,16 +4,23 @@
 // (AI credits are organisation-wide). Each group loads, and can fail, on its
 // own, so one slow or refused API doesn't hold up the rest.
 //
-//  - content   CMS facets: items edited in the last 7 days (and the 7 before),
-//              assigned to you, published at their latest version or changed
-//              since (Content Management API)
+//  - content   CMS facets: items edited in the last 7 days (and the 7 before,
+//              and per day for 14), assigned to you, published at their latest
+//              version or changed since (Content Management API)
 //  - editions  editions starting in the next 48 hours
 //  - flows     Workforce flows enabled, runs in the last 7 days (and the 7
-//              before), how many succeeded, failed or are waiting (GraphQL)
+//              before, and per day), how many succeeded, failed or are
+//              waiting (GraphQL)
 //  - reviews   open review tasks (GraphQL)
 //  - credits   the organisation's AI credit balance this month (GraphQL)
-//  - assets    DAM facets: assets added in the last 7 days (and the 7 before),
-//              published, failed publishes, images with alt text (DAM API)
+//  - usage     where and when AI credits went: per feature this month, per
+//              day for 14 days (the organisation's credit report)
+//  - assets    DAM facets: assets added in the last 7 days (and the 7 before,
+//              and per day), published, failed publishes, images with alt
+//              text (DAM API)
+//
+// "Per day" means rolling 24-hour windows back from now (index 0 is the last
+// 24 hours), the way the APIs' relative date ranges work.
 //
 // Finding the GraphQL ids: one query lists the user's organisations with
 // their CMS and media hubs; the organisation is matched by name (the first
@@ -27,7 +34,7 @@
 //
 // Exposed as globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName,
 // mediaHubTag }), which returns { content, editions, flows, reviews,
-// credits, assets }, each a promise.
+// credits, usage, assets }, each a promise.
 
 ;(function () {
   "use strict"
@@ -38,6 +45,7 @@
 
   const DAY = 24 * 60 * 60 * 1000
   const WINDOW = 7 * DAY // "the last 7 days"; compared with the 7 before
+  const DAYS = 14 // daily activity: the last 14 days
   const SOON = 2 * DAY // editions "starting soon"
   const PAGE = 50 // the GraphQL API's largest page
   const MAX_RUN_PAGES = 10 // flow runs have no date filter: page back, capped
@@ -72,14 +80,23 @@
 
   // ---- CMS -----------------------------------------------------------------
 
+  // Cumulative counts for the last 1..14 days -> one count per day, most
+  // recent first. The days are rolling 24-hour windows back from now.
+  function perDay(cumulative) {
+    return cumulative.map((total, index) => total - (index ? cumulative[index - 1] : 0))
+  }
+
+  const DAY_NUMBERS = Array.from({ length: DAYS }, (_, index) => index + 1)
+
   async function content(hub, me) {
     const fields = [
       { facetAs: "ENUM", field: "schema" },
       { facetAs: "ENUM", field: "assignees" },
       { facetAs: "ENUM", field: "publishingStatus" },
-      // Cumulative: edited in the last 7 days, and in the last 14.
-      { facetAs: "DATE", field: "lastModifiedDate", name: "d7", range: { start: "NOW", end: "-7:DAYS" } },
-      { facetAs: "DATE", field: "lastModifiedDate", name: "d14", range: { start: "NOW", end: "-14:DAYS" } },
+      // Cumulative: edited in the last 1, 2, ... 14 days.
+      ...DAY_NUMBERS.map((day) => ({
+        facetAs: "DATE", field: "lastModifiedDate", name: `d${day}`, range: { start: "NOW", end: `-${day}:DAYS` },
+      })),
     ]
     const query = encodeURIComponent('status:"ACTIVE"')
     const result = await host().api(
@@ -88,11 +105,13 @@
       { fields, returnEntities: false },
     )
     const facets = (result.data && result.data._facets) || {}
-    const edited = sum(facets.d7)
+    const cumulative = DAY_NUMBERS.map((day) => sum(facets[`d${day}`]))
+    const edited = cumulative[6]
     return {
       total: sum(facets.schema),
       edited,
-      editedBefore: sum(facets.d14) - edited,
+      editedBefore: cumulative[13] - edited,
+      daily: perDay(cumulative),
       assignedToMe: me ? countOf(facets.assignees, me) : null,
       latest: countOf(facets.publishingStatus, "LATEST"),
       changedSincePublished: countOf(facets.publishingStatus, "EARLIER"),
@@ -202,6 +221,11 @@
       if (label) byFlow.set(label, (byFlow.get(label) || 0) + 1)
     })
     const busiest = Array.from(byFlow).sort((a, b) => b[1] - a[1])[0]
+    const daily = new Array(DAYS).fill(0)
+    runList.items.forEach((run) => {
+      const day = Math.floor((now - Date.parse(run.createdDate)) / DAY)
+      if (day >= 0 && day < DAYS) daily[day]++
+    })
     // If paging stopped at the cap, the oldest runs read may still be inside
     // a window, so its count is a lower bound.
     const oldest = runList.items.length ? Date.parse(runList.items[runList.items.length - 1].createdDate) : now
@@ -213,6 +237,7 @@
       runsMore: runList.more && oldest >= windowStart,
       runsBefore: earlier.length,
       runsBeforeMore: runList.more,
+      daily, // most recent first; short if runsBeforeMore (paging was capped)
       succeeded: count(recent, "COMPLETE"),
       finished,
       failed: count(recent, "FAILED"),
@@ -253,6 +278,73 @@
     return { allowance, left, used: allowance - left, period: balance.quotaPeriod } // period: "2026-12"
   }
 
+  // The organisation's AI credit transactions, from its monthly report (a
+  // signed JSON file, one row per charge: date, source, credits). Used for
+  // where credits go and when, not for totals: on one hub (2026-12-10) a
+  // month's report added up to far less than the balance said was used.
+  // Who used them (each row's user) is deliberately ignored.
+  const REPORT_QUERY = `query DashboardHomeCreditReport($id: ID!, $input: CreditTransactionReportFilterInput!) {
+    organization(id: $id) { creditTransactionReport(input: $input) { reportURL } }
+  }`
+
+  async function reportRows(orgId, year, month) {
+    const data = await host().graphql(REPORT_QUERY, {
+      id: orgId,
+      input: { year: String(year), month: String(month).padStart(2, "0"), format: "JSON" },
+    })
+    const url = data.organization && data.organization.creditTransactionReport &&
+      data.organization.creditTransactionReport.reportURL
+    if (!url) throw new Error("No AI credit report for this organisation.")
+    const response = await fetch(url)
+    if (!response.ok) throw new Error(`The AI credit report couldn't be downloaded (${response.status}).`)
+    const rows = await response.json()
+    return Array.isArray(rows) ? rows : []
+  }
+
+  // A report row's source -> the feature it's shown under. Anything new
+  // folds into "Other" until it's named here.
+  function feature(source) {
+    const text = String(source || "")
+    if (/workflow-engine/i.test(text)) return "Workforce flows"
+    if (/assistant/i.test(text)) return "Assistant"
+    if (/alt.?text/i.test(text)) return "Alt text"
+    if (/background|shoppable|erase|recolo/i.test(text)) return "Image editing"
+    return "Other"
+  }
+
+  async function usage(ctx) {
+    const now = new Date()
+    const months = [[now.getUTCFullYear(), now.getUTCMonth() + 1]]
+    // The 14 days reach back into last month for the first 2 weeks of one.
+    if (now.getUTCDate() <= DAYS) {
+      const previous = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+      months.push([previous.getUTCFullYear(), previous.getUTCMonth() + 1])
+    }
+    const [thisMonth, lastMonth = []] = await Promise.all(months.map(([year, month]) => reportRows(ctx.orgId, year, month)))
+
+    const daily = new Array(DAYS).fill(0)
+    thisMonth.concat(lastMonth).forEach((row) => {
+      if (row.type !== "debit") return
+      // Report dates have no zone; they're UTC.
+      const day = Math.floor((now.getTime() - Date.parse(`${row.date}Z`)) / DAY)
+      if (day >= 0 && day < DAYS) daily[day] += Number(row.change) || 0
+    })
+
+    const byFeature = new Map()
+    thisMonth.forEach((row) => {
+      if (row.type !== "debit") return
+      const name = feature(row.source)
+      byFeature.set(name, (byFeature.get(name) || 0) + (Number(row.change) || 0))
+    })
+    return {
+      daily: daily.map((credits) => Math.round(credits)),
+      // This month, largest first, "Other" last.
+      features: Array.from(byFeature, ([name, credits]) => ({ name, credits }))
+        .filter((item) => item.credits > 0)
+        .sort((a, b) => (a.name === "Other") - (b.name === "Other") || b.credits - a.credits),
+    }
+  }
+
   // ---- DAM -----------------------------------------------------------------
 
   function mediaHubFor(ctx, tag) {
@@ -268,8 +360,8 @@
       facets: [
         { type: "enum", field: "type", limit: 100 },
         { type: "enum", field: "publishStatus", limit: 100 },
-        query("added7", "created", "created:[NOW-7DAYS TO NOW]"),
-        query("added14", "created", "created:[NOW-14DAYS TO NOW]"),
+        // Cumulative: added in the last 1, 2, ... 14 days.
+        ...DAY_NUMBERS.map((day) => query(`added${day}`, "created", `created:[NOW-${day}DAYS TO NOW]`)),
         query("publishFailed", "lastPublish.status", "lastPublish.status:FAILED"),
         query("imagesWithAlt", "altText.defaultDescription", "type:image AND altText.defaultDescription:*"),
       ],
@@ -278,14 +370,16 @@
     const counts = (name) => (facets[name] && facets[name].counts) || []
     const valueOf = (name, value) => Number((counts(name).find((entry) => entry.value === value) || {}).count || 0)
     const queried = (name) => Number((facets[name] && facets[name].count) || 0)
-    const added = queried("added7")
+    const cumulative = DAY_NUMBERS.map((day) => queried(`added${day}`))
+    const added = cumulative[6]
     return {
       total: counts("type").reduce((total, entry) => total + Number(entry.count), 0),
       images: valueOf("type", "image"),
       imagesWithAlt: queried("imagesWithAlt"),
       published: valueOf("publishStatus", "PUBLISHED"),
       added,
-      addedBefore: queried("added14") - added,
+      addedBefore: cumulative[13] - added,
+      daily: perDay(cumulative),
       publishFailed: queried("publishFailed"),
     }
   }
@@ -300,6 +394,7 @@
       flows: ctx.then((c) => remember(`flows:${hub.id}`, () => flows(c))),
       reviews: ctx.then((c) => remember(`reviews:${hub.id}`, () => reviews(c))),
       credits: ctx.then((c) => remember(`credits:${c.orgId}`, () => credits(c))),
+      usage: ctx.then((c) => remember(`usage:${c.orgId}`, () => usage(c))),
       assets: ctx.then((c) => {
         const mediaHub = mediaHubFor(c, mediaHubTag)
         return remember(`assets:${mediaHub.id}`, () => assets(mediaHub.id))
