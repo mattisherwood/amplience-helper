@@ -29,6 +29,8 @@
 //  - scheduling(hub), updates(): those panels, each returned as an element
 //  - skeleton(width, className), skeletonCard(title): loading placeholders,
 //    shared with the summary and content scripts so they all look alike
+//  - appLink(href, text, className), clickableRow(item, link): in-app links
+//    and whole-row click areas, shared with the summary script
 
 ;(function () {
   "use strict"
@@ -136,8 +138,8 @@
 
   // Normal clicks on in-app links route inside the app (no page reload); other
   // clicks (new tab, middle-click) behave as links do.
-  function appLink(href, text) {
-    const link = el("a", "row-title", text)
+  function appLink(href, text, className) {
+    const link = el("a", className || "row-title", text)
     link.href = href
     link.addEventListener("click", (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -198,10 +200,11 @@
   // The whole row opens its title link. The title stays the one real link
   // (keyboard focus, screen readers); clicks elsewhere in the row are passed
   // on to it, so hover tooltips on the icon, pill and time keep working.
+  // The link can also be a button (an action on the page).
   function clickableRow(item, link) {
     item.classList.add("is-clickable")
     item.addEventListener("click", (event) => {
-      if (event.target.closest("a") || String(window.getSelection())) return
+      if (event.target.closest("a, button") || String(window.getSelection())) return
       link.dispatchEvent(new MouseEvent("click", {
         bubbles: true,
         cancelable: true,
@@ -213,7 +216,7 @@
     })
     // Middle-click: open in a new tab, as on the link itself.
     item.addEventListener("auxclick", (event) => {
-      if (event.button !== 1 || event.target.closest("a")) return
+      if (event.button !== 1 || !link.href || event.target.closest("a")) return
       window.open(link.href, "_blank", "noopener")
     })
   }
@@ -654,5 +657,7 @@
     updates: updatesPanel,
     skeleton: skeleton,
     skeletonCard: skeletonCard,
+    appLink: appLink,
+    clickableRow: clickableRow,
   }
 })()

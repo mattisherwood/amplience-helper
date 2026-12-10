@@ -32,6 +32,14 @@
 // those disappear, the cards just show no icon. The icon bar's Assets link
 // (/<org>/media/<tag>) also says which media hub goes with this hub; without
 // it the organisation's only media hub is used, if it has just one.
+//
+// Links: the first three stat tiles and the Needs you rows open the page
+// where that work is done. Those pages are the icon bar's own links
+// ([data-testid="icon-bar-link-content|assets|reviews|flows"] href; flow runs
+// are its Flows link plus "/runs"), so they follow the app's routes; if a
+// link disappears, its tile or row just isn't clickable. The app keeps its
+// list filters out of the URL, so the lists open unfiltered. Assigned to you
+// opens the Content sub-tab, and editions scroll to Scheduling.
 
 ;(function () {
   "use strict"
@@ -177,7 +185,23 @@
     return node
   }
 
-  function stat(label) {
+  // A tile's or row's link: an app page (a path, routed in place) or an
+  // action on this page (a function).
+  function linkTo(to, text, className) {
+    if (typeof to === "string")
+      return globalThis.AmplienceDashboardHomePanels.appLink(
+        to,
+        text,
+        className,
+      )
+    const button = el("button", className, text)
+    button.type = "button"
+    button.addEventListener("click", to)
+    return button
+  }
+
+  // to: where the tile leads (see linkTo), if anywhere.
+  function stat(label, to) {
     const tile = el("div", "stat")
     const value = slot("4ch")
     const note = slot("11ch")
@@ -185,22 +209,31 @@
     valueRow.appendChild(value)
     const noteRow = el("div", "stat-note")
     noteRow.appendChild(note)
-    tile.append(el("div", "stat-label", label), valueRow, noteRow)
+    const title = to
+      ? linkTo(to, label, "stat-label")
+      : el("div", "stat-label", label)
+    tile.append(title, valueRow, noteRow)
+    if (to) globalThis.AmplienceDashboardHomePanels.clickableRow(tile, title)
     return { tile, value, note }
   }
 
   // "Needs you" rows: label ... count. alert: a count above 0 shows in the
-  // app's error colour (failures); a 0 is muted.
+  // app's error colour (failures); a 0 is muted. to: where the row leads (see
+  // linkTo), if anywhere; at 0 too, as the page is still the place to look.
   function needsYou(rows) {
     const { section, body } = card("Needs you")
     const list = el("ul", "rows")
     const slots = {}
-    rows.forEach(({ key, label, alert }) => {
+    rows.forEach(({ key, label, alert, to }) => {
       const row = el("li", "row")
       const side = el("span", "row-side")
       const value = slot("2ch")
       side.appendChild(value)
-      row.append(el("span", "row-label", label), side)
+      const title = to
+        ? linkTo(to, label, "row-label")
+        : el("span", "row-label", label)
+      row.append(title, side)
+      if (to) globalThis.AmplienceDashboardHomePanels.clickableRow(row, title)
       list.appendChild(row)
       slots[key] = {
         node: value,
@@ -452,6 +485,15 @@
 
   // ---- filling it in -------------------------------------------------------
 
+  // The icon bar's link for an area (content, assets, reviews, flows): the
+  // app's own page for it on this hub, or null.
+  function areaPath(area) {
+    const link = document.querySelector(
+      `[data-testid="icon-bar-link-${area}"][href]`,
+    )
+    return link ? link.getAttribute("href") : null
+  }
+
   function mediaHubTag() {
     const link = document.querySelector(ASSETS_LINK)
     const match =
@@ -664,27 +706,57 @@
     summary.setAttribute("aria-busy", "true")
     const headlineNode = headline()
 
+    const panels = globalThis.AmplienceDashboardHomePanels
+    const scheduling = hub
+      ? panels.scheduling(hub)
+      : panels.skeletonCard("Scheduling")
+    const content = areaPath("content")
+    const assets = areaPath("assets")
+    const runs = areaPath("flows") && `${areaPath("flows")}/runs`
+    const reviews = areaPath("reviews")
+    const toScheduling = () =>
+      scheduling.scrollIntoView({
+        block: "start",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      })
+
     const tiles = {
-      edited: stat("Content items edited"),
-      added: stat("Assets added"),
-      runs: stat("Flow runs"),
+      edited: stat("Content items edited", content),
+      added: stat("Assets added", assets),
+      runs: stat("Flow runs", runs),
       credits: stat("AI credits used"),
     }
     const stats = el("div", "stats")
     stats.append(...Object.values(tiles).map((tile) => tile.tile))
 
     const needs = needsYou([
-      { key: "assigned", label: "Assigned to you" },
-      { key: "reviews", label: "Reviews open" },
-      { key: "waiting", label: "Flow runs waiting for input" },
+      { key: "assigned", label: "Assigned to you", to: () => open("content") },
+      { key: "reviews", label: "Reviews open", to: reviews },
+      { key: "waiting", label: "Flow runs waiting for input", to: runs },
       {
         key: "failed",
         label: `Flow runs failed in the last ${daysText(days)}`,
         alert: true,
+        to: runs,
       },
-      { key: "publishFailed", label: "Asset publishes failed", alert: true },
-      { key: "changed", label: "Content changed since last published" },
-      { key: "editions", label: "Editions starting in the next 48 hours" },
+      {
+        key: "publishFailed",
+        label: "Asset publishes failed",
+        alert: true,
+        to: assets,
+      },
+      {
+        key: "changed",
+        label: "Content changed since last published",
+        to: content,
+      },
+      {
+        key: "editions",
+        label: "Editions starting in the next 48 hours",
+        to: toScheduling,
+      },
     ])
     const trends = activity(
       [
@@ -725,12 +797,8 @@
     const meter = usageMeter()
     cards.ai.lines[1].parentNode.before(meter.node)
 
-    const panels = globalThis.AmplienceDashboardHomePanels
     const bottom = el("div", "summary-row")
-    bottom.append(
-      hub ? panels.scheduling(hub) : panels.skeletonCard("Scheduling"),
-      panels.updates(),
-    )
+    bottom.append(scheduling, panels.updates())
 
     summary.append(headlineNode, stats, middle, products, bottom)
     container.replaceChildren(summary)

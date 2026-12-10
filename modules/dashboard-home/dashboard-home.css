@@ -574,7 +574,10 @@ html[data-amplience-dashboard-home="enabled"]
 
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__row.is-clickable:hover
-  .amplience-dashboard-home__row-title {
+  .amplience-dashboard-home__row-title,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row.is-clickable:hover
+  .amplience-dashboard-home__row-label {
   color: var(--mantine-color-primary-7, #0374dd);
   text-decoration: none;
 }
@@ -843,6 +846,63 @@ html[data-amplience-dashboard-home="enabled"]
   color: var(--mantine-color-text);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Needs you rows and stat tiles that lead somewhere (summary.js linkTo):
+   their label is the link (or, for an action on the page, a button), in the
+   text colour until hovered, like the panels' row titles. */
+html[data-amplience-dashboard-home="enabled"] a.amplience-dashboard-home__row-label,
+html[data-amplience-dashboard-home="enabled"] a.amplience-dashboard-home__stat-label,
+html[data-amplience-dashboard-home="enabled"]
+  button.amplience-dashboard-home__row-label {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+html[data-amplience-dashboard-home="enabled"] a.amplience-dashboard-home__stat-label {
+  display: block;
+  color: var(--amplience-dashboard-home-muted);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__row-label:focus-visible,
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__stat-label:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled, #0374dd);
+  outline-offset: 2px;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__stat.is-clickable {
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__stat.is-clickable:hover {
+  background: var(
+    --mantine-color-default-hover,
+    var(--amplience-dashboard-home-tint)
+  );
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__stat.is-clickable:hover
+  .amplience-dashboard-home__stat-label {
+  color: var(--mantine-color-primary-7, #0374dd);
+}
+
+/* "Editions starting" scrolls to Scheduling: stop short of the sticky page
+   header (the sub-tabs row) rather than under it. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__summary
+  .amplience-dashboard-home__panel {
+  scroll-margin-top: 72px;
 }
 
 /* Activity (summary.js activity()): small multiples, one row of daily bars

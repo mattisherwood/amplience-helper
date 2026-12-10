@@ -118,6 +118,19 @@ The stat tiles and the product cards go 1, 2 or 4 to a row, never 3 (which would
 
 "Needs you" counts are muted at 0, and the two failure rows (flow runs, asset publishes) show in the app's error colour above 0. Comparisons ("Up 40% on the 7 days before", or "the 30 days before") are worded neutrally, since more isn't always better.
 
+**Links:** the first three stat tiles and every Needs you row lead to where that work is done, at 0 too (the page is still the place to look):
+
+| Tile or row | Opens |
+| --- | --- |
+| Content items edited, Content changed since last published | The content list (the icon bar's Content link) |
+| Assets added, Asset publishes failed | Assets (the icon bar's Assets link) |
+| Flow runs, Flow runs waiting for input, Flow runs failed | Flow runs (the icon bar's Flows link + `/runs`) |
+| Reviews open | Reviews (the icon bar's Reviews link) |
+| Assigned to you | The Content sub-tab, whose Assigned content panel defaults to you |
+| Editions starting in the next 48 hours | Scrolls to Scheduling (its Upcoming tab), stopping clear of the sticky page header (`scroll-margin-top`) |
+
+The pages come from the icon bar's own links (`[data-testid="icon-bar-link-content|assets|reviews|flows"]`), so they follow the app's routes; if one disappears, its tile or row isn't clickable. The lists open unfiltered: the app keeps its list filters (status, publishing status, assignee) in memory, not the URL (checked 2026-12-10), so there's no way to link to "failed runs" as such. When the Assets and Automation sub-tabs have their own lists, these rows can point there instead. Each tile or row is clickable as a whole with the panels' `clickableRow`: its label is the one real link (`appLink`, routed in place; Cmd-click and middle-click open a new tab), or a button for the two on-page actions. The AI credits tile has no link (there's no usage page to send it to).
+
 ### Summary figures
 
 `dashboard-home.figures.js` (exposed as `globalThis.AmplienceDashboardHomeFigures.load(hub, { orgName, mediaHubTag, days })`, returning a promise per group; and `periodFor(days)`, giving the period's `days`, Activity's length and how far back anything reaches) loads them. Results are kept for a minute per hub (and per period, for the period-based groups), so switching sub-tabs doesn't refetch.
@@ -154,7 +167,7 @@ The product cards borrow the app's own icons so they match: `[data-testid="icon-
 
 ### Classic dashboard panels
 
-`dashboard-home.panels.js` (loaded before `dashboard-home.summary.js` and `dashboard-home.content.js`, exposed as `globalThis.AmplienceDashboardHomePanels`) rebuilds the classic dashboard's other panels. `render(container, hub, lookups)` puts Assigned content and Recently edited in a responsive 2-column grid above the content report, reusing the Content sub-tab's lookups (type, state and user names; states carry their `color`). `scheduling(hub)` and `updates()` return the Scheduling and Updates from Amplience panels, which sit at the bottom of the Summary sub-tab.
+`dashboard-home.panels.js` (loaded before `dashboard-home.summary.js` and `dashboard-home.content.js`, exposed as `globalThis.AmplienceDashboardHomePanels`) rebuilds the classic dashboard's other panels. `render(container, hub, lookups)` puts Assigned content and Recently edited in a responsive 2-column grid above the content report, reusing the Content sub-tab's lookups (type, state and user names; states carry their `color`). `scheduling(hub)` and `updates()` return the Scheduling and Updates from Amplience panels, which sit at the bottom of the Summary sub-tab. `appLink(href, text, className)` and `clickableRow(item, link)` are shared with the Summary for its links (`link` may also be a button).
 
 Every list shows a skeleton on its first load; later loads (Show more, a filter change) fade the current list instead. Skeletons are built from the same elements and classes as what they stand in for, with grey bars where the text goes, so they take the real line heights and spacing and nothing moves when content arrives: item rows (`skeletonRows`: icon, title over subtitle, side text) and Amplience updates (`skeletonPosts`: title, date, text, link) each end with a "Show more" line; `skeletonCard(title, { filters: true })` adds a row of filter pills (Assigned content); `skeleton-pill` is a filter pill's place (also where the content report's repository filter goes); the Summary headline is three lines. `skeleton(width, className)` and `skeletonCard(title, options)` are exported so the summary and content scripts use the same placeholders. Measured 2026-12-10 against the filled page (the real scripts and stylesheet in a mock of the app, loading vs filled): every part within 1px.
 
