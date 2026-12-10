@@ -7,6 +7,7 @@
 - New UI resource cards: the thumbnail card rules (title bar, actions overlay, 300/240 ratio, zero padding, hidden overflow, spinner and hover-reveal fixes) applied to every `[data-testid="resource-card-shell"]`, including flow cards, which were squashed to the ratio with their padding removed and their `_bottomSection_` footer clipped. They're now scoped to cards with a preview section (`:has(> .mantine-Stack-root > .mantine-Card-section)`): content items (library and "Choose content") and assets. The scope is wrapped in `:where()` so specificity is unchanged.
 - The v2.12.0 "dynamic height" rules (`height: 100%` on the card and its wrapper, 1rem above the footer) are now flow cards only (`:has(> [class*="_bottomSection_"])`). Content cards size by their ratio either way.
 - The keyboard focus ring is now its own rule for every resource card (content, asset and flow), placed after the thumbnail block so it still wins over a selected card's outline.
+- Thumbnail cards' title bar in dark mode: its background was 80% white, under the dark theme's white text. It's now 80% of `--mantine-color-body` via `color-mix(in srgb, … 80%, transparent)` (the variable is hex, so `rgba()` can't take it), which is white in light mode and the dark background in dark mode.
 
 ## 2026-12-10 (extension v2.12.3)
 

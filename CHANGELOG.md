@@ -9,6 +9,7 @@ Flow cards look like flow cards again: the content card styling no longer leaks 
 ### Module Highlights
 
 - Style Patches: In the new UI's Flows list, the cards were squashed to the content cards' shape, lost their padding and had their "Last run" footer cut off. The content card styling now only applies to content and asset cards, and flow cards keep their own equal-height layout. Every card still shows a focus outline when you tab to it.
+- Style Patches: In dark mode, the title bar on content and asset cards is now dark too, so its text is readable (it was white text on a white bar).
 
 ## v2.12.3 - 2026-12-10
 

@@ -287,7 +287,13 @@
     > .mantine-Stack-root > .mantine-Flex-root {
       position: absolute;
       z-index: 1;
-      background: rgba(255 255 255 / 0.8);
+      /* 80% of the page background, so it suits light and dark mode. The  */
+      /* variable is a hex value, so rgba() can't add the alpha to it.      */
+      background: color-mix(
+        in srgb,
+        var(--mantine-color-body) 80%,
+        transparent
+      );
       box-shadow: 0 0 5px rgba(0 0 0 / 0.1);
       padding: var(--mantine-spacing-xs);
       width: 100%;
