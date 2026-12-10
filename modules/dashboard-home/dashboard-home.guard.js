@@ -50,23 +50,38 @@
 
   const LOGO_SELECTOR = '[data-testid="icon-bar:logo"]' // our own link to the dashboard
 
+  // Back/forward (a mouse's side buttons, Alt+Left/Right, Cmd+[ / ]) isn't
+  // input that should let a redirect through: going back to an earlier
+  // dashboard view (dashboard-home.js keeps the view in the URL hash) makes
+  // the router try its redirect again, and that must still be swallowed.
+  function isHistoryInput(event) {
+    if (event.type === "pointerdown") return event.button === 3 || event.button === 4
+    return (
+      (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) ||
+      (event.metaKey && (event.key === "[" || event.key === "]"))
+    )
+  }
+
   let lastUserInput = 0
   const noteInput = (event) => {
     // Clicking the logo navigates *to* the dashboard, so the redirect that
     // follows must not count as the user's own navigation.
     if (event.target.closest && event.target.closest(LOGO_SELECTOR)) return
+    if (isHistoryInput(event)) return
     lastUserInput = Date.now()
   }
   window.addEventListener(
     "click",
     (event) => {
-      if (
-        event.target.closest &&
-        event.target.closest(HUB_OPTION) &&
-        document.querySelector(HUB_SELECT_OPEN)
-      ) {
+      if (!event.target.closest) return
+      if (event.target.closest(HUB_OPTION) && document.querySelector(HUB_SELECT_OPEN)) {
         hubPickedAt = Date.now()
       }
+      // A click on the logo also comes from the Hotkeys module's 0 key, after
+      // its keydown was noted as input. It goes to the dashboard, so forget
+      // that input, or the redirect that follows would be let through. (The
+      // keydown is noted first: this script listens on window, capturing.)
+      if (event.target.closest(LOGO_SELECTOR)) lastUserInput = 0
     },
     true,
   )

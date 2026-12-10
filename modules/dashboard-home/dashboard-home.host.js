@@ -8,8 +8,9 @@
 // payload }. Written by hand from that library's source (v1.2.0) so the
 // extension stays dependency-free.
 //
-// Exposed as globalThis.AmplienceDashboardHomeHost; dashboard-home.overview.js
-// and dashboard-home.js, listed after this file in manifest.json, use it.
+// Exposed as globalThis.AmplienceDashboardHomeHost; the panels, summary and
+// content scripts and dashboard-home.js, listed after this file in
+// manifest.json, use it.
 //
 // What it serves to an extension:
 //  - the handshake, then `context-get` (category DASHBOARD, hub, params)
@@ -33,6 +34,12 @@
     ? "https://api.amplience-qa.net"
     : "https://api.amplience.net"
   const CONTENT_API = API_ORIGIN + "/v2/content"
+  const GRAPHQL_PATH = "/graphql" // on API_ORIGIN
+  // The DAM's own REST API, which the app's asset screens use. (The QA host
+  // follows the same pattern as the others but hasn't been verified.)
+  const DAM_API = IS_QA
+    ? "https://dam-api.amplience-qa.net/v1.5.0"
+    : "https://dam-api.amplience.net/v1.5.0"
   // Origins an extension's request URL may name (the SDK defaults to prod);
   // the path is re-pointed at this environment's API.
   const TRUSTED_API_ORIGINS = [
@@ -118,8 +125,12 @@
     }
   }
 
-  async function callApi(method, path, body, base) {
+  // options.mediaHub: scope a DAM call to one media hub, the way the app
+  // does (the hub's id appended to the token: "Bearer <token>?mediahub=<id>").
+  // options.headers: extra request headers.
+  async function callApi(method, path, body, base, options) {
     const token = getAccessToken()
+    const extra = options || {}
 
     if (!token) {
       throw apiError(401, "Not signed in - reload the page and try again.")
@@ -129,8 +140,13 @@
       method: method,
       // Content-Type only with a body: the auth service rejects it on a GET (415).
       headers: Object.assign(
-        { Authorization: "Bearer " + token },
+        {
+          Authorization:
+            "Bearer " + token +
+            (extra.mediaHub ? "?mediahub=" + encodeURIComponent(extra.mediaHub) : ""),
+        },
         body === undefined ? {} : { "Content-Type": "application/json" },
+        extra.headers || {},
       ),
       body: body === undefined ? undefined : JSON.stringify(body),
     })
@@ -188,41 +204,50 @@
 
   /* ------------------------------------------------------------- dashboards */
 
-  const dashboardCache = new Map()
-
-  // Resolves to { hub, dashboards }; the Dashboard-category extensions that
-  // are ACTIVE on the hub with that name (the hub's URL slug).
-  function listDashboards(hubName) {
-    if (!dashboardCache.has(hubName)) {
-      const request = loadDashboards(hubName)
-      // A failure shouldn't be remembered.
+  // Successful lookups are kept for the page's lifetime; a failure isn't
+  // remembered, so the next visit tries again.
+  function cached(cache, key, load) {
+    if (!cache.has(key)) {
+      const request = load()
       request.catch(function () {
-        dashboardCache.delete(hubName)
+        cache.delete(key)
       })
-      dashboardCache.set(hubName, request)
+      cache.set(key, request)
     }
 
-    return dashboardCache.get(hubName)
+    return cache.get(key)
   }
 
-  async function loadDashboards(hubName) {
-    const hubs = await listAll("/hubs", "hubs")
-    const hub = hubs.find(function (candidate) {
-      return candidate.name === hubName
+  const hubCache = new Map()
+  const dashboardCache = new Map()
+
+  // Resolves to { id, name, label } for the hub with that name (the hub's URL
+  // slug). Found separately from its dashboards, so the built-in Overview can
+  // work even if the extension list can't be loaded.
+  function findHub(hubName) {
+    return cached(hubCache, hubName, async function () {
+      const hubs = await listAll("/hubs", "hubs")
+      const hub = hubs.find(function (candidate) {
+        return candidate.name === hubName
+      })
+
+      if (!hub) {
+        throw new Error("Could not find this hub.")
+      }
+
+      return { id: hub.id, name: hub.name, label: hub.label }
     })
+  }
 
-    if (!hub) {
-      throw new Error("Could not find this hub.")
-    }
+  // Resolves to the Dashboard-category extensions that are ACTIVE on the hub.
+  function listDashboards(hub) {
+    return cached(dashboardCache, hub.id, async function () {
+      const extensions = await listAll(
+        "/hubs/" + encodeURIComponent(hub.id) + "/extensions",
+        "extensions",
+      )
 
-    const extensions = await listAll(
-      "/hubs/" + encodeURIComponent(hub.id) + "/extensions",
-      "extensions",
-    )
-
-    return {
-      hub: { id: hub.id, name: hub.name, label: hub.label },
-      dashboards: extensions
+      return extensions
         .filter(function (extension) {
           return extension.category === "DASHBOARD" && extension.status === "ACTIVE"
         })
@@ -231,14 +256,17 @@
           const settings = parseJson(extension.settings, {})
           return {
             id: extension.id,
+            // Unique within a hub, and usually the same wherever the extension
+            // is registered (schemas refer to it by name), unlike the id.
+            name: extension.name,
             label: extension.label || extension.name,
             url: extension.url,
             api: settings.API || {},
             sandbox: settings.SANDBOX || {},
             installationParams: parseJson(extension.parameters, {}),
           }
-        }),
-    }
+        })
+    })
   }
 
   // Same mapping as the app's own extension frames.
@@ -416,6 +444,27 @@
   }
 
   // GET /users on the auth service, for built-in dashboards (not extensions).
+  // A GraphQL query. Resolves to its `data`; rejects if there's no data, and
+  // also on errors unless allowPartial (then fields that failed are null).
+  async function graphql(query, variables, allowPartial) {
+    const result = await callApi("POST", GRAPHQL_PATH, { query: query, variables: variables || {} }, API_ORIGIN)
+    const body = result.data || {}
+    if (body.errors && body.errors.length && (!allowPartial || !body.data)) {
+      throw apiError(result.status, body.errors[0].message)
+    }
+    return body.data
+  }
+
+  // Call the DAM API for one media hub (its uuid, not the GraphQL id): a
+  // POST with a body, a GET without one.
+  async function dam(path, body, mediaHubId) {
+    const result = await callApi(body === undefined ? "GET" : "POST", path, body, DAM_API, {
+      mediaHub: mediaHubId,
+      headers: { Accept: "application/json", "x-amp-mode": "UI" },
+    })
+    return result.data
+  }
+
   async function listUsers() {
     const result = await callApi("GET", "/users", undefined, AUTH_ORIGIN)
     return (result.data && result.data.data) || []
@@ -447,6 +496,9 @@
     currentUserId: currentUserId,
     listAll: listAll,
     listUsers: listUsers,
+    findHub: findHub,
+    graphql: graphql,
+    dam: dam,
     listDashboards: listDashboards,
     sandboxFor: sandboxFor,
     connect: connect,

@@ -1,6 +1,8 @@
-// Dashboard Home - panels above the content report (new UI only)
+// Dashboard Home - the classic dashboard's panels (new UI only)
 //
-// The classic dashboard's other panels, rebuilt for the Content overview tab:
+// The classic dashboard's other panels, rebuilt for the new UI. Assigned
+// content and Recently edited sit above the content report on the Content
+// sub-tab; Scheduling and Updates from Amplience sit on the Summary sub-tab:
 //
 //  - Assigned content: active items assigned to you (or another assignee),
 //    newest first, filterable by repository, assignee and status.
@@ -15,14 +17,22 @@
 //
 // API calls go through AmplienceDashboardHomeHost (dashboard-home.host.js) with
 // the signed-in user's token; ids are named with the lookups the content report
-// already loaded (dashboard-home.overview.js).
+// already loaded (dashboard-home.content.js).
 //
 // UX changes from the classic panels: filters are inline dropdowns that apply
 // at once (no filter dialog + Apply); lists grow with "Show more" instead of a
 // page-size picker; status pills show their full name; rows are links (so they
 // work with middle-click / open in new tab).
 //
-// Exposed as globalThis.AmplienceDashboardHomePanels.render(container, hub, lookups).
+// Exposed as globalThis.AmplienceDashboardHomePanels:
+//  - render(container, hub, lookups): Assigned content + Recently edited
+//  - scheduling(hub), updates(): those panels, each returned as an element
+//  - skeleton(width, className), skeletonCard(title): loading placeholders,
+//    shared with the summary and content scripts so they all look alike
+//  - appLink(href, text, className), clickableRow(item, link): in-app links
+//    and whole-row click areas, shared with the summary script
+//  - card, tabBar, pagedList, row, timeAgo, statusIcon: the panels' building
+//    blocks, shared with the assets and automation scripts so theirs match
 
 ;(function () {
   "use strict"
@@ -58,6 +68,13 @@
     PUBLISHING: { label: "Publishing", parts: CLOCK("#e0a93b") },
     PUBLISHED: { label: "Published", parts: [[CLOUD, GREEN, GREEN], [TICK, "none", "#fff"]] },
     FAILED: { label: "Failed", parts: [[CIRCLE, "none", "#e5707a"], ["M12 8v4.5M12 15.75v.25", "none", "#e5707a"]] },
+    // Workforce flow runs: status (FAILED as above)
+    COMPLETE: { label: "Complete", parts: [[CIRCLE, "none", GREEN], ["M8.5 12.5l2.5 2.5 4.5-5", "none", GREEN]] },
+    PAUSED: { label: "Waiting for input", parts: [[CIRCLE, "none", "#e0a93b"], ["M10 9v6M14 9v6", "none", "#e0a93b"]] },
+    RUNNING: { label: "Running", parts: CLOCK("#5b8bd9") },
+    QUEUED: { label: "Queued", parts: CLOCK(GREY) },
+    ABORTED: { label: "Aborted", parts: [[CIRCLE, "none", GREY], ["M9 12h6", "none", GREY]] },
+    EXPIRED: { label: "Expired", parts: [[CIRCLE, "none", GREY], ["M9 12h6", "none", GREY]] },
   }
 
   function el(tag, className, text) {
@@ -130,8 +147,8 @@
 
   // Normal clicks on in-app links route inside the app (no page reload); other
   // clicks (new tab, middle-click) behave as links do.
-  function appLink(href, text) {
-    const link = el("a", "row-title", text)
+  function appLink(href, text, className) {
+    const link = el("a", className || "row-title", text)
     link.href = href
     link.addEventListener("click", (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -180,22 +197,29 @@
     if (icon) item.appendChild(icon)
     const main = el("div", "row-main")
     main.append(title)
-    if (subtitle) main.appendChild(el("span", "row-subtitle", subtitle))
+    if (subtitle) {
+      const line = el("span", "row-subtitle")
+      line.append(subtitle) // text, or a node
+      main.appendChild(line)
+    }
     const side = el("div", "row-side")
     if (status) side.appendChild(status)
     if (meta) side.appendChild(meta)
     item.append(main, side)
-    clickableRow(item, title)
+    // A title that isn't a link (assets have no page of their own) leaves the
+    // row plain.
+    if (title.matches("a, button")) clickableRow(item, title)
     return item
   }
 
   // The whole row opens its title link. The title stays the one real link
   // (keyboard focus, screen readers); clicks elsewhere in the row are passed
   // on to it, so hover tooltips on the icon, pill and time keep working.
+  // The link can also be a button (an action on the page).
   function clickableRow(item, link) {
     item.classList.add("is-clickable")
     item.addEventListener("click", (event) => {
-      if (event.target.closest("a") || String(window.getSelection())) return
+      if (event.target.closest("a, button") || String(window.getSelection())) return
       link.dispatchEvent(new MouseEvent("click", {
         bubbles: true,
         cancelable: true,
@@ -207,13 +231,100 @@
     })
     // Middle-click: open in a new tab, as on the link itself.
     item.addEventListener("auxclick", (event) => {
-      if (event.button !== 1 || event.target.closest("a")) return
+      if (event.button !== 1 || !link.href || event.target.closest("a")) return
       window.open(link.href, "_blank", "noopener")
     })
   }
 
   function message(text) {
     return el("p", "message", text)
+  }
+
+  // ---- loading placeholders ------------------------------------------------
+
+  // A grey bar standing in for text that hasn't loaded. width: any CSS length
+  // (default: the full line).
+  function skeleton(width, className) {
+    const bar = el("span", "skeleton")
+    if (className) bar.classList.add("amplience-dashboard-home__" + className)
+    bar.setAttribute("aria-hidden", "true")
+    if (width) bar.style.width = width
+    return bar
+  }
+
+  // Skeletons are built from the same elements and classes as what they stand
+  // in for, with grey bars where the text goes, so they take the real line
+  // heights and spacing and nothing moves when the content arrives.
+
+  // Rows shaped like an item row (icon, title over subtitle, side text), with
+  // varied title widths so they don't read as one block, and a "Show more"
+  // line (most lists have more than a page).
+  function skeletonRows(count) {
+    const wrapper = el("div")
+    wrapper.setAttribute("aria-hidden", "true")
+    const list = el("ul", "rows")
+    for (let index = 0; index < count; index++) {
+      const item = el("li", "row")
+      const main = el("div", "row-main")
+      const title = el("span", "row-title")
+      title.appendChild(skeleton(`${45 + ((index * 17) % 35)}%`))
+      const subtitle = el("span", "row-subtitle")
+      subtitle.appendChild(skeleton("30%"))
+      main.append(title, subtitle)
+      const side = el("div", "row-side")
+      side.appendChild(skeleton("4em"))
+      item.append(skeleton(null, "skeleton-icon"), main, side)
+      list.appendChild(item)
+    }
+    const more = el("div", "more")
+    more.appendChild(skeleton("5em"))
+    wrapper.append(list, more)
+    return wrapper
+  }
+
+  // Posts shaped like an Amplience update: title, date, a line of text and
+  // the "Find out more" link.
+  function skeletonPosts(count) {
+    const wrapper = el("div")
+    wrapper.setAttribute("aria-hidden", "true")
+    const list = el("ul", "rows")
+    for (let index = 0; index < count; index++) {
+      const item = el("li", "post")
+      const body = el("div", "post-body")
+      const top = el("div", "post-top")
+      const title = el("h3", "post-title")
+      title.appendChild(skeleton(`${55 + ((index * 13) % 30)}%`))
+      top.appendChild(title)
+      const date = el("span", "row-subtitle")
+      date.appendChild(skeleton("6em"))
+      const text = el("p", "post-text")
+      text.appendChild(skeleton("90%"))
+      const link = el("span", "post-link")
+      link.appendChild(skeleton("7em"))
+      body.append(top, date, text, link)
+      item.appendChild(body)
+      list.appendChild(item)
+    }
+    const more = el("div", "more")
+    more.appendChild(skeleton("5em"))
+    wrapper.append(list, more)
+    return wrapper
+  }
+
+  // A card in outline: its title, with skeleton rows for its list.
+  // options.filters: a row of filter pills above the list (Assigned content).
+  function skeletonCard(title, options) {
+    const { section, body } = card(title)
+    if (options && options.filters) {
+      const filters = el("div", "filters")
+      filters.setAttribute("aria-hidden", "true")
+      const count = el("span", "count")
+      count.appendChild(skeleton("4em"))
+      filters.append(count, skeleton(null, "skeleton-pill"), skeleton(null, "skeleton-pill"), skeleton(null, "skeleton-pill"))
+      body.appendChild(filters)
+    }
+    body.appendChild(skeletonRows(PAGE))
+    return section
   }
 
   // A card with a title, optional controls on the right and a body.
@@ -247,14 +358,18 @@
 
   // A list that loads `page` rows, then `page` more per "Show more".
   // load(size) resolves to { rows: [li], total }; emptyText may be a function.
-  function pagedList(target, load, emptyText, page = PAGE) {
+  // placeholder(count) draws its first-load skeleton (default: item rows).
+  function pagedList(target, load, emptyText, page = PAGE, placeholder = skeletonRows) {
     let size = page
     let latest = 0
 
     async function refresh(reset) {
       if (reset) size = page
       const request = ++latest
-      target.classList.add("is-loading")
+      // The first load shows skeleton rows; later ones (more rows, another
+      // filter) fade the current list instead.
+      if (target.childElementCount) target.classList.add("is-loading")
+      else target.appendChild(placeholder(page))
       try {
         const { rows, total } = await load(size)
         if (request !== latest) return
@@ -535,7 +650,7 @@
     pagedList(listArea, async (size) => {
       const posts = await loadAnnouncements()
       return { rows: posts.slice(0, size).map(post), total: posts.length }
-    }, "No updates right now.", 3) // three at a time, as the classic panel
+    }, "No updates right now.", 3, skeletonPosts) // three at a time, as the classic panel
     body.appendChild(listArea)
     return section
   }
@@ -548,10 +663,22 @@
     container.replaceChildren(
       assignedPanel(hub, lookups, me),
       recentPanel(hub, lookups, me),
-      schedulingPanel(hub),
-      updatesPanel(),
     )
   }
 
-  globalThis.AmplienceDashboardHomePanels = { render: render }
+  globalThis.AmplienceDashboardHomePanels = {
+    render: render,
+    scheduling: schedulingPanel,
+    updates: updatesPanel,
+    skeleton: skeleton,
+    skeletonCard: skeletonCard,
+    appLink: appLink,
+    clickableRow: clickableRow,
+    card: card,
+    tabBar: tabBar,
+    pagedList: pagedList,
+    row: row,
+    timeAgo: timeAgo,
+    statusIcon: statusIcon,
+  }
 })()

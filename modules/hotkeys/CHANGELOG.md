@@ -1,5 +1,12 @@
 # Hotkeys Changelog
 
+## 2026-12-10 (extension v2.13.0)
+
+### Fixed
+
+- New UI: `0` (Home/Dashboard) did nothing, as the icon bar's logo is no longer a link. It now targets the logo itself (`[data-testid="icon-bar:logo"]`), which Dashboard Home makes go to the dashboard (without that module, `0` does nothing, as the logo doesn't).
+- New UI: `1`-`6` now target the icon bar's links by their `data-testid` (`icon-bar-link-content`, `-assets`, `-content types`, `-reviews`, `-flows`, `-settings`) rather than by position, so a new icon bar item can't shift them onto the wrong page.
+
 ## 2026-11-04 (extension v2.6.0)
 
 ### Changed

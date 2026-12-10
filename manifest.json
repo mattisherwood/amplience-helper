@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Amplience Helper",
-  "version": "2.12.4",
+  "version": "2.13.0",
   "description": "A suite of tools bundled in a browser extension to help every-day Amplience super-users create content at the speed of ideas.",
   "browser_specific_settings": {
     "gecko": {
@@ -199,7 +199,11 @@
       "js": [
         "modules/dashboard-home/dashboard-home.host.js",
         "modules/dashboard-home/dashboard-home.panels.js",
-        "modules/dashboard-home/dashboard-home.overview.js",
+        "modules/dashboard-home/dashboard-home.figures.js",
+        "modules/dashboard-home/dashboard-home.summary.js",
+        "modules/dashboard-home/dashboard-home.content.js",
+        "modules/dashboard-home/dashboard-home.assets.js",
+        "modules/dashboard-home/dashboard-home.automation.js",
         "modules/dashboard-home/dashboard-home.js"
       ],
       "run_at": "document_start"

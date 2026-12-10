@@ -1,24 +1,27 @@
-// Dashboard Home - built-in "Content overview" dashboard (new UI only)
+// Dashboard Home - "Content" sub-tab of the Overview dashboard (new UI only)
 //
-// The first tab, like the old UI's content report: six donuts counting the
-// hub's active content items by content type, assignee, workflow status,
-// publish status, last modified and locale. Hovering a slice names it.
+// The old UI's content report: six donuts counting the hub's active content
+// items by content type, assignee, workflow status, publish status, last
+// modified and locale. Hovering a slice names it.
 //
 // One facet request gives all the counts; content types, workflow states and
 // users are fetched only to turn ids into names. Uses the signed-in user's
 // token through AmplienceDashboardHomeHost (dashboard-home.host.js).
 //
-// Exposed as globalThis.AmplienceDashboardHomeOverview.render(container, hub).
-// The only filter is the repository (default: all).
+// Exposed as globalThis.AmplienceDashboardHomeContent.render(container, hub),
+// plus .charts (donut drawing, colours, locale names and the repository
+// filter) for the Assets sub-tab's report.
+// The only filter is the repository (default: all). With no hub yet (it's
+// still being looked up) only the outline is drawn; it's rendered again once
+// the hub is known.
 //
-// Above the report, dashboard-home.panels.js adds the classic dashboard's other
-// panels (assigned content, recent edits, scheduling, Amplience updates),
-// sharing the names looked up here.
+// Above the report, dashboard-home.panels.js adds the classic dashboard's
+// Assigned content and Recently edited panels, sharing the names looked up here.
 
 ;(function () {
   "use strict"
 
-  if (globalThis.AmplienceDashboardHomeOverview) {
+  if (globalThis.AmplienceDashboardHomeContent) {
     return
   }
 
@@ -247,12 +250,32 @@
     return cell
   }
 
+  // Shown while the report loads: an empty ring per chart, titled. Matches the
+  // titles loadCharts gives its charts.
+  const CHART_TITLES = ["Content type", "Assigned to", "Status", "Publish status", "Last modified", "Locale"]
+
+  function skeletonDonut(title) {
+    const cell = el("div", "amplience-dashboard-home__chart")
+    const svg = document.createElementNS(SVG_NS, "svg")
+    svg.setAttribute("viewBox", "0 0 200 200")
+    svg.setAttribute("aria-hidden", "true")
+    const ring = document.createElementNS(SVG_NS, "path")
+    ring.setAttribute("d", slicePath(-Math.PI / 2, (3 * Math.PI) / 2 - 0.0001))
+    ring.setAttribute("class", "amplience-dashboard-home__skeleton-ring")
+    svg.appendChild(ring)
+    const wrapper = el("div", "amplience-dashboard-home__ring")
+    wrapper.append(svg, el("div", "amplience-dashboard-home__chart-title", title))
+    cell.appendChild(wrapper)
+    return cell
+  }
+
   function errorText(error) {
     return error && error.data && error.data.errors
       ? error.data.errors[0].message
       : (error && error.message) || "Unknown error"
   }
 
+  // repositories: [{ id, label }] (content repositories, or the DAM's).
   function repositoryFilter(repositories, onChange) {
     const wrapper = el("label", "amplience-dashboard-home__filter")
     const select = el("select", "amplience-dashboard-home__filter-select")
@@ -267,7 +290,26 @@
   }
 
   async function render(container, hub) {
-    container.replaceChildren(el("p", "amplience-dashboard-home__message", "Loading report\u2026"))
+    const panelsApi = globalThis.AmplienceDashboardHomePanels
+    // The page in outline straight away: the two panels and the report card,
+    // with skeletons where the lists, item count and donuts will be. Each part
+    // is filled in place as it loads, so nothing jumps.
+    const panels = el("div", "amplience-dashboard-home__panels")
+    panels.append(panelsApi.skeletonCard("Assigned content", { filters: true }), panelsApi.skeletonCard("Recently edited"))
+    const card = el("section", "amplience-dashboard-home__report")
+    card.appendChild(el("h2", "amplience-dashboard-home__report-title", "Content report"))
+    const summary = el("div", "amplience-dashboard-home__report-summary")
+    const itemCount = el("span")
+    itemCount.append(panelsApi.skeleton("3ch"), " items")
+    const grid = el("div", "amplience-dashboard-home__charts")
+    grid.append(...CHART_TITLES.map(skeletonDonut))
+    // A pill where the repository filter goes once the repositories are in.
+    const filterSpot = panelsApi.skeleton(null, "skeleton-pill")
+    summary.append(itemCount, filterSpot)
+    card.append(summary, grid)
+    container.replaceChildren(panels, card)
+    if (!hub) return
+
     let lookups
     let first
     try {
@@ -280,12 +322,6 @@
       return
     }
     if (!container.isConnected) return // the user moved on while it loaded
-
-    const card = el("section", "amplience-dashboard-home__report")
-    card.appendChild(el("h2", "amplience-dashboard-home__report-title", "Content report"))
-    const summary = el("div", "amplience-dashboard-home__report-summary")
-    const itemCount = el("span")
-    const grid = el("div", "amplience-dashboard-home__charts")
 
     function show(data) {
       itemCount.replaceChildren(el("strong", "", data.total.toLocaleString()), " items")
@@ -309,13 +345,13 @@
       }
     }
 
-    summary.append(itemCount, repositoryFilter(lookups.repositories, choose))
-    card.append(summary, grid)
+    filterSpot.replaceWith(repositoryFilter(lookups.repositories, choose))
     show(first)
-    const panels = el("div", "amplience-dashboard-home__panels")
-    container.replaceChildren(el("h1", "amplience-dashboard-home__heading", "Content Operations Dashboard"), panels, card)
-    globalThis.AmplienceDashboardHomePanels.render(panels, hub, lookups)
+    panelsApi.render(panels, hub, lookups)
   }
 
-  globalThis.AmplienceDashboardHomeOverview = { render: render }
+  globalThis.AmplienceDashboardHomeContent = {
+    render: render,
+    charts: { donut, skeletonDonut, colour, localeLabel, repositoryFilter, NEUTRAL },
+  }
 })()

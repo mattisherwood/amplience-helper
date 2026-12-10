@@ -1,5 +1,27 @@
 # Changelog
 
+## v2.13.0 - 2026-12-10
+
+### Summary
+
+The new UI's Dashboard Home is now an Overview of content operations across CMS, DAM and Workforce for the hub you've picked: a Summary of what changed in the last 7 or 30 days and what needs you, plus Content, Assets and Automation tabs with lists and reports for each. It follows the hub's theme and the app's dark mode, and the `0` hotkey takes you there again.
+
+### Module Highlights
+
+- Dashboard Home: The first tab is now "Overview", followed by your hub's own dashboard extensions. Overview has four sub-tabs; the one you're on (and the period) is kept in the address, so Back, Forward, reloads and bookmarks land on the same view.
+- Dashboard Home: Summary shows a one-line headline, four figures (content items edited, assets added, flow runs, AI credits used) compared with the period before, "Needs you" (assigned to you, open reviews, flow runs waiting or failed, failed asset publishes, content changed since it was published, editions starting soon), daily Activity, a card per product with the organisation's AI allowance split by feature, and Scheduling and Updates from Amplience. Switch between the last 7 and 30 days at the top right. The figures and Needs you rows open the page (or tab) where that work is done.
+- Dashboard Home: Content holds the content report and the Assigned content and Recently edited panels that used to be on the dashboard.
+- Dashboard Home: Assets lists assets whose last publish failed, images without alt text, assets not yet published and recent uploads, with an asset report (type, file type, publish status, alt text, image width, locale) you can narrow to one repository.
+- Dashboard Home: Automation lists failed runs (with their error), runs waiting for input, open reviews and recent runs, and a table of your flows with their status, trigger, runs, success rate and last run. Runs and flows open in the app.
+- Dashboard Home: Everything shows a placeholder of the right size while it loads, and the dashboard follows the app's light and dark mode.
+- Theming: The dashboard takes the colour of the hub it's showing, and re-colours when you switch hub.
+- Hotkeys: `0` goes to the dashboard again (the app's logo stopped being a link). `1`-`6` now find their pages by name rather than position, so a new icon in the sidebar can't send them to the wrong page.
+
+### Breaking / Behavioral Changes
+
+- Dashboard Home: The "Content overview" tab is now "Overview"; its content report and panels moved to Overview's Content tab.
+- No new permissions. The dashboard reads more from Amplience's own APIs with your sign-in (see PRIVACY.md).
+
 ## v2.12.4 - 2026-12-10
 
 ### Summary
@@ -9,6 +31,7 @@ Flow cards look like flow cards again: the content card styling no longer leaks 
 ### Module Highlights
 
 - Style Patches: In the new UI's Flows list, the cards were squashed to the content cards' shape, lost their padding and had their "Last run" footer cut off. The content card styling now only applies to content and asset cards, and flow cards keep their own equal-height layout. Every card still shows a focus outline when you tab to it.
+- Style Patches: In dark mode, the title bar on content and asset cards is now dark too, so its text is readable (it was white text on a white bar).
 
 ## v2.12.3 - 2026-12-10
 

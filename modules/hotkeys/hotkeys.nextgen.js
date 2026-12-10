@@ -138,49 +138,46 @@
         group: "Navigation",
         label: "Home/Dashboard",
         target:
-          '[data-testid="icon-bar"] > div:first-child > div:first-child a',
+          // The icon bar's logo (a div, not a link, since the app stopped
+          // linking it). Dashboard Home makes it go to the dashboard, so
+          // without that module this key does nothing.
+          '[data-testid="icon-bar:logo"]',
       },
       {
         key: "1",
         group: "Navigation",
         label: "Content",
-        target:
-          '[data-testid="icon-bar"] > div:first-child > div:nth-child(2) a',
+        target: '[data-testid="icon-bar-link-content"]',
       },
       {
         key: "2",
         group: "Navigation",
         label: "Assets",
-        target:
-          '[data-testid="icon-bar"] > div:first-child > div:nth-child(3) a',
+        target: '[data-testid="icon-bar-link-assets"]',
       },
       {
         key: "3",
         group: "Navigation",
         label: "Content Types",
-        target:
-          '[data-testid="icon-bar"] > div:first-child > div:nth-child(4) a',
+        target: '[data-testid="icon-bar-link-content types"]',
       },
       {
         key: "4",
         group: "Navigation",
         label: "Reviews",
-        target:
-          '[data-testid="icon-bar"] > div:first-child > div:nth-child(5) a',
+        target: '[data-testid="icon-bar-link-reviews"]',
       },
       {
         key: "5",
         group: "Navigation",
         label: "Flows",
-        target:
-          '[data-testid="icon-bar"] > div:first-child > div:nth-child(6) a',
+        target: '[data-testid="icon-bar-link-flows"]',
       },
       {
         key: "6",
         group: "Navigation",
         label: "Settings",
-        target:
-          '[data-testid="icon-bar"] > div:first-child > div:nth-child(8) a',
+        target: '[data-testid="icon-bar-link-settings"]',
       },
     ],
 

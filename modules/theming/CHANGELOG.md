@@ -1,5 +1,11 @@
 # Theming Changelog
 
+## 2026-12-10 (extension v2.13.0)
+
+### Changed
+
+- The new UI's Dashboard Home page now takes its hub's theme. Its URL has no hub in it, so `getHubNameFromUrl()` (renamed `getHubName()`) falls back to the hub that module publishes in `data-amplience-current-hub` on `<html>`, and the 500 ms URL check also watches that attribute, so switching hub on the dashboard re-themes.
+
 ## 2026-11-02 (extension v2.5.5)
 
 ### Changed
