@@ -5,7 +5,7 @@
 ### Added
 
 - Skip thumbnail previews when tabbing (`thumbnailTabSkipEnabled`, on by default): in the new UI's thumbs view (content library and "Choose content" dialog), each card's preview iframe is made `inert` and its off-screen drag-image copy gets `tabindex="-1"`, so Tab moves from card to card through each card's own buttons, instead of through every link inside the preview. New UI only.
-- One-click add in the content chooser (`chooserQuickAddEnabled`, on by default): in the new UI's "Choose content" dialog, thumbs view, a "+" button in the middle of each card (shown on hover) selects that item and clicks **Add** in one go, like the classic UI's hover button. New UI only (`nextgen.amplience.net`, `unifiedapp.amplience.net`).
+- One-click add in the content chooser (`chooserQuickAddEnabled`, on by default): in the new UI's "Choose content" dialog, thumbs view, a "+" button in the middle of each card (shown on hover, or while tabbing through the card) selects that item and clicks **Add** in one go, like the classic UI's hover button. New UI only (`nextgen.amplience.net`, `unifiedapp.amplience.net`).
 
 - Same patch: clicking a card's title in the chooser now selects the card, like the rest of the card, instead of doing nothing. The title also loses its hover colour, since it's no longer a separate link-like target.
 

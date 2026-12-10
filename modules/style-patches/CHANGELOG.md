@@ -2,6 +2,11 @@
 
 ## 2026-12-09 (extension v2.12.2)
 
+### Added
+
+- New UI thumbnail cards: a keyboard focus ring on the card (`:focus-visible`, 2px primary outline, offset 2px); natively a focused card shows no change.
+- New UI thumbnail cards: the hover-only buttons (`._hoverReveal_*`: actions menu, empty status, empty assignee) also show while the card or one of its buttons has keyboard focus, along with the actions bar's gradient and the assignee slide-in. Natively they stay at opacity 0, so tabbing landed on invisible buttons. Uses `:focus-visible`, not `:focus-within`, so a mouse click doesn't leave them showing.
+
 ### Changed
 
 - New UI thumbnail cards: the preview's loading spinner (Mantine `LoadingOverlay`, natively `z-index: 400`) is set to `z-index: 0`, so it stays over the preview but behind the card's actions (status, assignee) and Functional Patches' "+" add button, instead of covering them while the preview loads.

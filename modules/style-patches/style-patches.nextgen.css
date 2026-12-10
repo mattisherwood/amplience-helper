@@ -268,6 +268,15 @@
       outline: solid 1px var(--mantine-color-primary-7);
     }
 
+    /* Keyboard focus ring on the card itself. Natively it has none (its   */
+    /* outline-style stays `none` when focused). Matches Mantine's ring.   */
+    /* After the selected rule so it wins on a selected card, which still */
+    /* shows its inset blue border, so focus and selection stay distinct. */
+    &:focus-visible {
+      outline: 2px solid var(--mantine-primary-color-filled);
+      outline-offset: 2px;
+    }
+
     /* Actions */
     > .mantine-Stack-root > .mantine-Flex-root + div {
       position: absolute;
@@ -368,7 +377,19 @@
       }
     }
 
-    &:hover {
+    /* Hover, or keyboard focus on the card or one of its buttons.         */
+    /* Natively the actions menu, empty status and empty assignee sit in   */
+    /* `._hoverReveal_*` (opacity 0, shown only on the card's :hover), so  */
+    /* tabbing to them focuses invisible buttons. Uses :focus-visible      */
+    /* rather than :focus-within, so a mouse click doesn't leave them      */
+    /* showing after the pointer moves away.                               */
+    /* Targets: the hashed CSS-module class `_hoverReveal_*`. If its       */
+    /* prefix changes, those buttons stay hidden until hover, as natively. */
+    &:is(:hover, :focus-visible, :has(:focus-visible)) {
+      [class*="_hoverReveal_"] {
+        opacity: 1;
+      }
+
       /* Actions */
       > .mantine-Stack-root > .mantine-Flex-root + div {
         &::before {

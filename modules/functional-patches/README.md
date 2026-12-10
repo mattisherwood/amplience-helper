@@ -75,7 +75,7 @@ The selectors above are the patch's only dependency on Amplience's markup. If on
 In the new UI's "Choose content" dialog (opened from a content link or reference field), adding an item takes two clicks: select the card, then click **Add** in the dialog's header, even if you only want one item. The classic UI had a "+" button in the middle of each card, shown on hover, that did both at once. This patch adds that button back.
 
 - Thumbs (grid) view only. The table view is left alone.
-- Shown when the card is hovered; hidden on cards that can't be chosen (`data-disabled="true"`).
+- Shown when the card is hovered, or while tabbing through it (the card or one of its buttons has `:focus-visible`); hidden on cards that can't be chosen (`data-disabled="true"`).
 - Adds only that item, even if other items are selected: a plain click on a card selects just that card, replacing any other selection.
 - Clicking a card's title selects the card, like the rest of the card, so each card has just two actions: select (anywhere) or add (the "+"). Natively the title is its own click target, with a hover colour, that does nothing in the chooser.
 - Apart from the button and the title, nothing about the dialog's styling changes. (The preview's loading spinner would cover the button while loading; Style Patches moves that spinner behind the card's buttons.)

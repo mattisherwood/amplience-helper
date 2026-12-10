@@ -2,9 +2,11 @@
  * Functional Patches › One-click add in the content chooser (new UI)
  *
  * The "+" button that chooser-quick-add.js adds to each card in the "Choose
- * content" dialog's thumbs view. Hidden until the card is hovered, then shown
- * in the middle of the card. Scoped to the patch's attribute so turning it
- * off reverts straight away.
+ * content" dialog's thumbs view. Hidden until the card is hovered, or it (or
+ * one of its buttons) has keyboard focus, then shown in the middle of the
+ * card. :focus-visible rather than :focus-within, so clicking a card doesn't
+ * leave its "+" showing after the pointer moves to another card. Scoped to
+ * the patch's attribute so turning it off reverts straight away.
  */
 
 [data-amplience-chooser-quick-add="enabled"] .amplience-chooser-quick-add {
@@ -35,7 +37,11 @@
 }
 
 [data-amplience-chooser-quick-add="enabled"]
-  [data-testid="resource-card-shell"]:hover
+  [data-testid="resource-card-shell"]:is(
+    :hover,
+    :focus-visible,
+    :has(:focus-visible)
+  )
   > .amplience-chooser-quick-add {
   opacity: 1;
   pointer-events: auto;
