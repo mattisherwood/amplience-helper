@@ -22,6 +22,7 @@
 - Publishes the hub the dashboard is showing as `data-amplience-current-hub` on `<html>` while it shows, so the Theming module can colour the dashboard for that hub.
 - The dashboard's accents (selected tab, links, Activity bars, AI meter) follow the hub's theme colour, via the app's `--mantine-color-primary-*` scale, falling back to its blue.
 - Fixed: on some hubs every flow figure showed "—" ("Cannot read properties of null"). Asking for a run's flow label makes the API return no hub; runs now ask for the flow's id and take labels from the flows list. Flow runs and the flow count also load separately now, so one failing doesn't hide the other.
+- Dark mode: the dashboard now follows the app's light/dark mode. Fixed whites and greys (which Mantine doesn't change in dark mode) are replaced by the app's surface tokens (`--app-color-surface-0/1/2`), `--mantine-color-text` and mixes of it, so cards, text, placeholders and controls read properly in both.
 - Loading skeletons on the Content sub-tab: the panels and report card show straight away in outline (skeleton rows, item count and empty donut rings) instead of "Loading report…", and fill in place. Every panel list (also Scheduling and Updates on Summary) shows skeleton rows on its first load.
 
 ## 2026-12-03 (extension v2.12.0)
