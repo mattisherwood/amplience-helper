@@ -261,6 +261,7 @@
     /* Hide the overflow so the border-radii show */
     /* and allow items to come in from far left   */
     overflow: hidden;
+    padding: 0;
 
     /* Prevent select border from nudging layout or card/thumbnail contents */
     &[data-selected="true"] {
@@ -277,87 +278,97 @@
       outline-offset: 2px;
     }
 
-    /* Actions */
-    > .mantine-Stack-root > .mantine-Flex-root + div {
+    > .mantine-Stack-root > .mantine-Flex-root {
       position: absolute;
-      inset: auto 0 0;
       z-index: 1;
+      background: rgba(255 255 255 / 0.75);
+      backdrop-filter: blur(3px);
+      box-shadow: 0 0 5px rgba(0 0 0 / 0.1);
+      padding: var(--mantine-spacing-xs);
+      width: 100%;
 
-      &::before {
-        content: "";
+      /* Actions */
+      + div {
         position: absolute;
-        inset: 0;
-        z-index: -1;
-        background: linear-gradient(
-          180deg,
-          rgba(0, 0, 0, 0) 0,
-          rgba(0, 0, 0, 0.1) 100%
-        );
-        opacity: 0;
-        transition: opacity 0.15s ease-in-out;
-      }
+        inset: auto 0 0;
+        z-index: 1;
 
-      > .mantine-Flex-root {
-        padding: var(--mantine-spacing-xs);
+        &::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          background: linear-gradient(
+            180deg,
+            rgba(0, 0, 0, 0) 0,
+            rgba(0, 0, 0, 0.1) 100%
+          );
+          opacity: 0;
+          transition: opacity 0.15s ease-in-out;
+        }
 
-        > .mantine-Group-root {
-          display: contents;
+        > .mantine-Flex-root {
+          padding: var(--mantine-spacing-xs);
 
-          > span {
-            order: 2;
-            margin-left: auto;
+          > .mantine-Group-root {
+            display: contents;
 
-            /* Has a locale badge */
-            &:has(+ span) {
-              margin-left: 0;
+            > span {
+              order: 2;
+              margin-left: auto;
+
+              /* Has a locale badge */
+              &:has(+ span) {
+                margin-left: 0;
+              }
+
+              /* Locale badge */
+              + span {
+                order: 1;
+              }
             }
+          }
 
-            /* Locale badge */
-            + span {
-              order: 1;
-            }
+          [data-testid="inline:assignee"] {
+            background: var(--mantine-color-white);
+            border-radius: 99px;
+            color: var(--mantine-color-black);
+            transition:
+              opacity 0.15s ease,
+              margin-left 0.15s ease-in-out;
+          }
+
+          /* We had to push the assignee avatar rather than the label button, */
+          /* as the label button has to remain on screen (even if opacity:0)  */
+          /* for the label modal to work.                                     */
+          &:not(:has(.mantine-Badge-root)) [data-testid="inline:assignee"] {
+            margin-left: -34px;
           }
         }
 
-        [data-testid="inline:assignee"] {
-          background: var(--mantine-color-white);
-          border-radius: 99px;
-          color: var(--mantine-color-black);
-          transition:
-            opacity 0.15s ease,
-            margin-left 0.15s ease-in-out;
-        }
+        /* TODO: We could do with a hover effect here */
+        /* button,
+        span[role="button"] {
+          &:hover {
+            opacity: 0.9;
+          }
+        } */
 
-        /* We had to push the assignee avatar rather than the label button, */
-        /* as the label button has to remain on screen (even if opacity:0)  */
-        /* for the label modal to work.                                     */
-        &:not(:has(.mantine-Badge-root)) [data-testid="inline:assignee"] {
-          margin-left: -34px;
-        }
-      }
+        /* Label buttons */
+        button {
+          /* Existing label button */
+          > div {
+            cursor: pointer;
+          }
 
-      /* TODO: We could do with a hover effect here */
-      /* button,
-      span[role="button"] {
-        &:hover {
-          opacity: 0.9;
-        }
-      } */
-
-      /* Label buttons */
-      button {
-        /* Existing label button */
-        > div {
-          cursor: pointer;
-        }
-
-        /* Empty label button */
-        &:has(> [data-testid="icon"]) {
-          --amplience-icon-size-m2: 18px;
-          padding: 4px;
-          border-radius: 99px;
-          background: var(--mantine-color-white);
-          color: var(--mantine-color-black);
+          /* Empty label button */
+          &:has(> [data-testid="icon"]) {
+            --amplience-icon-size-m2: 18px;
+            padding: 4px;
+            border-radius: 99px;
+            background: var(--mantine-color-white);
+            color: var(--mantine-color-black);
+          }
         }
       }
     }

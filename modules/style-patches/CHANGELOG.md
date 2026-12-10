@@ -10,6 +10,7 @@
 ### Changed
 
 - New UI thumbnail cards: the preview's loading spinner (Mantine `LoadingOverlay`, natively `z-index: 400`) is set to `z-index: 0`, so it stays over the preview but behind the card's actions (status, assignee) and Functional Patches' "+" add button, instead of covering them while the preview loads.
+- New UI thumbnail cards: the loading spinner is centred on the whole card rather than just the preview below the title row (moved up by half the row's height: 16.5px, or 20px on cards with the ⋯ Actions button), so it lines up with the "+" add button.
 - New UI content editor Navigator (items with child items): the header's collapse chevron is always visible and vertically centred, instead of showing only on hover, ~3px high.
 - New UI content preview header: the "Preview" title is hidden, and the controls wrap within their own section so the buttons on the right stay in the top-right corner.
 - New UI content preview: the visualisation, locale and device dropdowns show their selected value instead of only an icon. Each sizes to its value (`field-sizing: content`) up to 180px, then truncates with an ellipsis (a fade while focused, as Chrome hides the ellipsis on focused inputs).
