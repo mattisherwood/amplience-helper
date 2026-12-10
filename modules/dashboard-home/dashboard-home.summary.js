@@ -156,11 +156,16 @@
     return icon
   }
 
+  // Three lines of skeleton on the headline's own line height, about as long
+  // as the sentence it stands in for.
   function headline() {
     const node = el("p", "headline")
     node.append(
-      skeleton("92%", "skeleton-line"),
-      skeleton("58%", "skeleton-line"),
+      skeleton("92%"),
+      document.createElement("br"),
+      skeleton("100%"),
+      document.createElement("br"),
+      skeleton("45%"),
     )
     return node
   }

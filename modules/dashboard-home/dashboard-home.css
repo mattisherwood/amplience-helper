@@ -1143,13 +1143,6 @@ html[data-amplience-dashboard-home="enabled"]
   animation: amplience-dashboard-home-pulse 1.5s ease-in-out infinite;
 }
 
-html[data-amplience-dashboard-home="enabled"]
-  .amplience-dashboard-home__skeleton-line {
-  display: block;
-  height: 1em;
-  margin: 0.25em 0;
-}
-
 /* A figure (summary.js slot): a skeleton, then its value, or "—" with the
    reason as a tooltip if it couldn't be loaded. */
 html[data-amplience-dashboard-home="enabled"]
@@ -1190,7 +1183,8 @@ html[data-amplience-dashboard-home="enabled"]
   white-space: nowrap;
 }
 
-/* Skeleton list rows (panels.js skeletonRows): the same layout as an item row. */
+/* Skeleton list rows (panels.js skeletonRows) are built from the real row
+   elements, so only the status icon needs its own size here. */
 html[data-amplience-dashboard-home="enabled"]
   .amplience-dashboard-home__skeleton-icon {
   flex: none;
@@ -1200,15 +1194,14 @@ html[data-amplience-dashboard-home="enabled"]
   border-radius: 50%;
 }
 
+/* A filter pill's place (the Assigned content filters, the content report's
+   repository filter): the height of the real one (a 13px line + 4px padding
+   above and below). */
 html[data-amplience-dashboard-home="enabled"]
-  .amplience-dashboard-home__skeleton-text {
-  display: block;
-  margin: 0.3em 0;
-}
-
-html[data-amplience-dashboard-home="enabled"]
-  .amplience-dashboard-home__skeleton-side {
-  flex: none;
+  .amplience-dashboard-home__skeleton-pill {
+  width: 8em;
+  height: calc(var(--amplience-font-size-body-2, 13px) * 1.55 + 8px);
+  border-radius: var(--mantine-radius-xl, 999px);
 }
 
 /* Skeleton donut (content.js): an empty ring, pulsing like the bars. */

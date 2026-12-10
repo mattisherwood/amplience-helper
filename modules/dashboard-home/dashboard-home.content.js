@@ -292,7 +292,7 @@
     // with skeletons where the lists, item count and donuts will be. Each part
     // is filled in place as it loads, so nothing jumps.
     const panels = el("div", "amplience-dashboard-home__panels")
-    panels.append(panelsApi.skeletonCard("Assigned content"), panelsApi.skeletonCard("Recently edited"))
+    panels.append(panelsApi.skeletonCard("Assigned content", { filters: true }), panelsApi.skeletonCard("Recently edited"))
     const card = el("section", "amplience-dashboard-home__report")
     card.appendChild(el("h2", "amplience-dashboard-home__report-title", "Content report"))
     const summary = el("div", "amplience-dashboard-home__report-summary")
@@ -300,7 +300,9 @@
     itemCount.append(panelsApi.skeleton("3ch"), " items")
     const grid = el("div", "amplience-dashboard-home__charts")
     grid.append(...CHART_TITLES.map(skeletonDonut))
-    summary.appendChild(itemCount)
+    // A pill where the repository filter goes once the repositories are in.
+    const filterSpot = panelsApi.skeleton(null, "skeleton-pill")
+    summary.append(itemCount, filterSpot)
     card.append(summary, grid)
     container.replaceChildren(panels, card)
     if (!hub) return
@@ -340,7 +342,7 @@
       }
     }
 
-    summary.appendChild(repositoryFilter(lookups.repositories, choose))
+    filterSpot.replaceWith(repositoryFilter(lookups.repositories, choose))
     show(first)
     panelsApi.render(panels, hub, lookups)
   }

@@ -234,24 +234,77 @@
     return bar
   }
 
+  // Skeletons are built from the same elements and classes as what they stand
+  // in for, with grey bars where the text goes, so they take the real line
+  // heights and spacing and nothing moves when the content arrives.
+
   // Rows shaped like an item row (icon, title over subtitle, side text), with
-  // varied title widths so they don't read as one block.
+  // varied title widths so they don't read as one block, and a "Show more"
+  // line (most lists have more than a page).
   function skeletonRows(count) {
+    const wrapper = el("div")
+    wrapper.setAttribute("aria-hidden", "true")
     const list = el("ul", "rows")
-    list.setAttribute("aria-hidden", "true")
     for (let index = 0; index < count; index++) {
       const item = el("li", "row")
       const main = el("div", "row-main")
-      main.append(skeleton(`${45 + ((index * 17) % 35)}%`, "skeleton-text"), skeleton("30%", "skeleton-text"))
-      item.append(skeleton(null, "skeleton-icon"), main, skeleton("64px", "skeleton-side"))
+      const title = el("span", "row-title")
+      title.appendChild(skeleton(`${45 + ((index * 17) % 35)}%`))
+      const subtitle = el("span", "row-subtitle")
+      subtitle.appendChild(skeleton("30%"))
+      main.append(title, subtitle)
+      const side = el("div", "row-side")
+      side.appendChild(skeleton("4em"))
+      item.append(skeleton(null, "skeleton-icon"), main, side)
       list.appendChild(item)
     }
-    return list
+    const more = el("div", "more")
+    more.appendChild(skeleton("5em"))
+    wrapper.append(list, more)
+    return wrapper
+  }
+
+  // Posts shaped like an Amplience update: title, date, a line of text and
+  // the "Find out more" link.
+  function skeletonPosts(count) {
+    const wrapper = el("div")
+    wrapper.setAttribute("aria-hidden", "true")
+    const list = el("ul", "rows")
+    for (let index = 0; index < count; index++) {
+      const item = el("li", "post")
+      const body = el("div", "post-body")
+      const top = el("div", "post-top")
+      const title = el("h3", "post-title")
+      title.appendChild(skeleton(`${55 + ((index * 13) % 30)}%`))
+      top.appendChild(title)
+      const date = el("span", "row-subtitle")
+      date.appendChild(skeleton("6em"))
+      const text = el("p", "post-text")
+      text.appendChild(skeleton("90%"))
+      const link = el("span", "post-link")
+      link.appendChild(skeleton("7em"))
+      body.append(top, date, text, link)
+      item.appendChild(body)
+      list.appendChild(item)
+    }
+    const more = el("div", "more")
+    more.appendChild(skeleton("5em"))
+    wrapper.append(list, more)
+    return wrapper
   }
 
   // A card in outline: its title, with skeleton rows for its list.
-  function skeletonCard(title) {
+  // options.filters: a row of filter pills above the list (Assigned content).
+  function skeletonCard(title, options) {
     const { section, body } = card(title)
+    if (options && options.filters) {
+      const filters = el("div", "filters")
+      filters.setAttribute("aria-hidden", "true")
+      const count = el("span", "count")
+      count.appendChild(skeleton("4em"))
+      filters.append(count, skeleton(null, "skeleton-pill"), skeleton(null, "skeleton-pill"), skeleton(null, "skeleton-pill"))
+      body.appendChild(filters)
+    }
     body.appendChild(skeletonRows(PAGE))
     return section
   }
@@ -287,7 +340,8 @@
 
   // A list that loads `page` rows, then `page` more per "Show more".
   // load(size) resolves to { rows: [li], total }; emptyText may be a function.
-  function pagedList(target, load, emptyText, page = PAGE) {
+  // placeholder(count) draws its first-load skeleton (default: item rows).
+  function pagedList(target, load, emptyText, page = PAGE, placeholder = skeletonRows) {
     let size = page
     let latest = 0
 
@@ -297,7 +351,7 @@
       // The first load shows skeleton rows; later ones (more rows, another
       // filter) fade the current list instead.
       if (target.childElementCount) target.classList.add("is-loading")
-      else target.appendChild(skeletonRows(page))
+      else target.appendChild(placeholder(page))
       try {
         const { rows, total } = await load(size)
         if (request !== latest) return
@@ -578,7 +632,7 @@
     pagedList(listArea, async (size) => {
       const posts = await loadAnnouncements()
       return { rows: posts.slice(0, size).map(post), total: posts.length }
-    }, "No updates right now.", 3) // three at a time, as the classic panel
+    }, "No updates right now.", 3, skeletonPosts) // three at a time, as the classic panel
     body.appendChild(listArea)
     return section
   }
