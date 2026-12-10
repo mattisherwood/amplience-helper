@@ -1,5 +1,11 @@
 # Style Patches Changelog
 
+## 2026-12-10 (extension v2.12.3)
+
+### Changed
+
+- A few minor tweaks to the content-item cards for better alignment.
+
 ## 2026-12-09 (extension v2.12.2)
 
 ### Added

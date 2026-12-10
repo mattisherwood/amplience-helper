@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.12.3 - 2026-12-10
+
+### Summary
+
+A few minor tweaks to the content-item cards for better alignment.
+
+### Module Highlights
+
+- Style Patches: Minor tweaks to the content-item cards
+
 ## v2.12.2 - 2026-12-09
 
 ### Summary
