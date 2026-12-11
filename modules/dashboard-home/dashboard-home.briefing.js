@@ -268,7 +268,7 @@
   function render(hub, { days, link }) {
     const button = el("button", "brief-button")
     button.type = "button"
-    button.title = "Asks the AI assistant to review these figures. Uses a small amount of AI credits."
+    button.title = "Asks the AI assistant to review these figures. Uses < 0.1 AI credits."
     const label = el("span", "", "Brief me")
     const icon = assistantIcon()
     if (icon) button.appendChild(icon)

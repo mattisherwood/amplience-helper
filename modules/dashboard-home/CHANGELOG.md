@@ -1,5 +1,12 @@
 # Dashboard Home Changelog
 
+## 2026-12-11 (extension v2.14.1)
+
+### Changed
+
+- The Summary's two "AI credits used" labels (the stat tile and Activity's row) carry a footnote mark, as they're organisation-wide while the rest of the Summary is the hub's: "*this month by your organisation" on the tile, "†by your organisation" on Activity's row (its days can reach back into last month). The mark shows its note as a tooltip and, clicked, scrolls to the notes repeated at the foot of the Summary (for anyone not using a mouse too) and highlights that note. `stat(label, to, mark)` and Activity's `[key, label, mark]` take the mark; the notes live in `NOTES`.
+- The "Brief me" button's tooltip says a briefing uses "< 0.1 AI credits" instead of "a small amount".
+
 ## 2026-12-10 (extension v2.14.0)
 
 ### Added

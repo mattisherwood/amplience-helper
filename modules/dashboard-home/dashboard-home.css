@@ -795,6 +795,54 @@ html[data-amplience-dashboard-home="enabled"]
   line-height: 1.5;
 }
 
+/* Footnotes (summary.js NOTES): a mark after a label that has a note (a
+   button: the note as its tooltip, a click scrolls to the notes at the foot
+   of the Summary), in the link colour so it reads as clickable. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__footnote-mark {
+  margin-left: 1px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--mantine-color-primary-7, #0374dd);
+  font: inherit;
+  cursor: pointer;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__footnote-mark:hover {
+  background: var(--amplience-dashboard-home-tint);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__footnote-mark:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled, #0374dd);
+  outline-offset: 1px;
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__footnotes {
+  color: var(--amplience-dashboard-home-muted);
+  font-size: var(--amplience-font-size-caption, 12px);
+}
+
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__footnote {
+  margin: 0;
+  padding: 1px 4px;
+  margin-left: -4px;
+  border-radius: 3px;
+}
+
+/* The note a mark scrolled to, tinted while it has focus. */
+html[data-amplience-dashboard-home="enabled"]
+  .amplience-dashboard-home__footnote:focus {
+  outline: none;
+  background: var(--amplience-dashboard-home-tint);
+  color: var(--mantine-color-text);
+}
+
 /* ---- AI briefing (dashboard-home.briefing.js) ----------------------------- */
 
 /* The headline with the "Brief me" button on its right (on its own if the

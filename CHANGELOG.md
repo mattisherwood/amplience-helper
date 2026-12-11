@@ -1,5 +1,16 @@
 # Changelog
 
+## v2.14.1 - 2026-12-11
+
+### Summary
+
+The dashboard now says which AI credit figures are your whole organisation's, and the "Brief me" button says how much a briefing costs.
+
+### Module Highlights
+
+- Dashboard Home: "AI credits used" on the Summary's stat tile and in Activity is marked with a footnote: the tile is this month's credits used by your organisation, and Activity's row is your organisation's too (not just this hub's). Hover over the mark to see its note, or click it to jump to the notes at the foot of the page.
+- Dashboard Home: The "Brief me" button's tooltip now says a briefing uses < 0.1 AI credits.
+
 ## v2.14.0 - 2026-12-10
 
 ### Summary
