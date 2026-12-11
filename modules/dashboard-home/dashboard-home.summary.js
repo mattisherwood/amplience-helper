@@ -10,6 +10,7 @@
 //  - one card per product (CMS, DAM, Workforce, AI usage), each linking to its
 //    sub-tab
 //  - Scheduling and Updates from Amplience (dashboard-home.panels.js)
+//  - footnotes for the AI credit figures, which are the organisation's
 //
 // The figures come from dashboard-home.figures.js. Each one shows as a
 // skeleton (a pulsing grey bar) until its group loads, so the layout doesn't
@@ -222,8 +223,56 @@
     return button
   }
 
-  // to: where the tile leads (see linkTo), if anywhere.
-  function stat(label, to) {
+  // ---- footnotes -----------------------------------------------------------
+  //
+  // The AI credit figures are the organisation's, not the hub's like the
+  // rest. Their labels get a mark that shows the note as a tooltip and, when
+  // clicked, scrolls to the notes at the foot of the page (a button, not a
+  // #link, as the URL hash holds the dashboard's view). The tile is this
+  // month's (the balance); Activity's row covers its days, which can reach
+  // back into last month, so it has a note of its own.
+  const NOTES = {
+    "*": "this month by your organisation",
+    "†": "by your organisation",
+  }
+  const noteId = (mark) =>
+    `amplience-dashboard-home-note-${Object.keys(NOTES).indexOf(mark)}`
+
+  function noted(node, mark) {
+    const button = el("button", "footnote-mark", mark)
+    button.type = "button"
+    button.title = `${mark}${NOTES[mark]}`
+    button.setAttribute("aria-label", `Note: ${NOTES[mark]}`)
+    button.addEventListener("click", (event) => {
+      event.stopPropagation()
+      const note = document.getElementById(noteId(mark))
+      if (!note) return
+      note.scrollIntoView({
+        block: "nearest",
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
+      })
+      note.focus({ preventScroll: true })
+    })
+    node.appendChild(button)
+    return node
+  }
+
+  function footnotes() {
+    const list = el("div", "footnotes")
+    Object.entries(NOTES).forEach(([mark, text]) => {
+      const note = el("p", "footnote", `${mark}${text}`)
+      note.id = noteId(mark)
+      note.tabIndex = -1 // focusable from its mark, not in the Tab order
+      list.appendChild(note)
+    })
+    return list
+  }
+
+  // to: where the tile leads (see linkTo), if anywhere. mark: a footnote's
+  // mark (see NOTES), if it has one.
+  function stat(label, to, mark) {
     const tile = el("div", "stat")
     const value = slot("4ch")
     const note = slot("11ch")
@@ -234,6 +283,7 @@
     const title = to
       ? linkTo(to, label, "stat-label")
       : el("div", "stat-label", label)
+    if (mark) noted(title, mark)
     tile.append(title, valueRow, noteRow)
     if (to) globalThis.AmplienceDashboardHomePanels.clickableRow(tile, title)
     return { tile, value, note }
@@ -291,7 +341,8 @@
     })
   }
 
-  // length: how many days to show, most recent last.
+  // measures: [key, label, footnote mark?]. length: how many days to show,
+  // most recent last.
   function activity(measures, length) {
     const { section, head, body } = card("Activity")
     section.classList.add("amplience-dashboard-home__activity-card")
@@ -301,10 +352,12 @@
     tip.hidden = true
     const rows = {}
 
-    measures.forEach(([key, label]) => {
+    measures.forEach(([key, label, mark]) => {
       const name = el("div", "activity-label")
       const total = slot("3ch")
-      name.append(el("span", "activity-name", label), total)
+      const title = el("span", "activity-name", label)
+      if (mark) noted(title, mark)
+      name.append(title, total)
       const bars = el("div", "activity-bars")
       for (let day = 0; day < length; day++) {
         const bar = skeleton(null, "activity-skeleton")
@@ -745,7 +798,7 @@
       edited: stat("Content items edited", content),
       added: stat("Assets added", assets),
       runs: stat("Flow runs", runs),
-      credits: stat("AI credits used"),
+      credits: stat("AI credits used", null, "*"),
     }
     const stats = el("div", "stats")
     stats.append(...Object.values(tiles).map((tile) => tile.tile))
@@ -786,7 +839,7 @@
         ["edited", "Content items edited"],
         ["added", "Assets added"],
         ["runs", "Flow runs"],
-        ["credits", "AI credits used"],
+        ["credits", "AI credits used", "†"],
       ],
       period.activity,
     )
@@ -839,7 +892,15 @@
     const intro = el("div", "intro")
     intro.append(headlineNode, briefing.button)
 
-    summary.append(intro, briefing.card, stats, middle, products, bottom)
+    summary.append(
+      intro,
+      briefing.card,
+      stats,
+      middle,
+      products,
+      bottom,
+      footnotes(),
+    )
     container.replaceChildren(summary)
     if (!hub) return
 
