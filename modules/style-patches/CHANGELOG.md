@@ -1,5 +1,11 @@
 # Style Patches Changelog
 
+## 2026-12-16 (extension v2.15.0)
+
+### Fixed
+
+- New UI asset grid cards: the app's workflow status badge sits over the thumbnail and its light colours are see-through, so it could be hard to read over a photo. Its button (`[data-testid="resource-card-actions"] button[aria-label="Change workflow status"]`) now gets `background: var(--mantine-color-body)` and `border-radius: var(--mantine-radius-sm)`.
+
 ## 2026-12-10 (extension v2.12.4)
 
 ### Fixed

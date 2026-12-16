@@ -45,6 +45,17 @@
     }
   }
 
+  /* Asset grid cards: the workflow status badge sits over the thumbnail, */
+  /* and its light colours are see-through, so it can be hard to read.    */
+  /* Give the badge's button a solid background behind it.                */
+  /* Targets: the app's own status button on asset cards (only set ones   */
+  /* are labelled "Change workflow status"; Status Manager's badges have  */
+  /* a longer label). If the label changes, the badge shows as natively.  */
+  [data-testid="resource-card-actions"] button[aria-label="Change workflow status"] {
+    background: var(--mantine-color-body);
+    border-radius: var(--mantine-radius-sm);
+  }
+
   /* Workbench pinned tabs (Flows, Runs, + our Webhook listeners): icon-only */
   /* Saves header space for the open-flow tabs. The label slides open on    */
   /* hover or keyboard focus; the button keeps its aria-label throughout.   */

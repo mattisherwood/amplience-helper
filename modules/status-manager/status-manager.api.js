@@ -1,9 +1,11 @@
 // Status Manager - Content Management API helper (new UI only)
 //
-// Shared by status-manager.nextgen.js (editor status picker) and
+// Shared by status-manager.nextgen.js (editor status picker),
 // status-manager.settings.js (archive toggle on the workflow statuses
-// settings page), which manifest.json loads after this file in the same
-// content-script world. Exposed as globalThis.AmplienceStatusManagerApi.
+// settings page) and status-manager.assets.js (asset statuses, which only
+// uses the token, for the DAM API), which manifest.json loads after this file
+// in the same content-script world. Exposed as
+// globalThis.AmplienceStatusManagerApi.
 //
 // Calls are made with the signed-in user's own token, the same approach as
 // Dashboard Home and Flows Webhooks.
@@ -101,5 +103,5 @@
     return response.json()
   }
 
-  globalThis.AmplienceStatusManagerApi = { request }
+  globalThis.AmplienceStatusManagerApi = { request, getAccessToken }
 })()

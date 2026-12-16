@@ -385,6 +385,17 @@
         <p class="description">
             Hides workflow statuses whose name ends in "(Archived)" from the status pickers, so unused duplicates can't be picked. Content already set to one still shows its status. Also adds a status picker to the new UI's content item editor, and an archive button to each status on the new UI's workflow statuses settings page.
         </p>
+
+        <div class="sub-option" id="assetStatusOption" hidden>
+            <label class="option" for="assetStatusEnabled">
+                <input type="checkbox" id="assetStatusEnabled" />
+                Asset workflow status in more views
+            </label>
+
+            <p class="description">
+                In the new UI's assets screens, shows each asset's workflow status, with a picker to change it, in the table and gallery views and next to the publish status in the asset preview and Asset info panel. Natively it's only shown in the grid view.
+            </p>
+        </div>
     </div>
 
     <div class="fieldset">
