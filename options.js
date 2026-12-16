@@ -22,6 +22,7 @@
     dashboardHomeEnabled: true,
     dashboardHomeBriefingEnabled: true,
     statusManagerEnabled: true,
+    assetStatusEnabled: true,
     themingEnabled: true,
     themingHubs: {},
   }
@@ -98,6 +99,8 @@
     "dashboardHomeBriefingOption",
   )
   const statusManagerCheckbox = document.getElementById("statusManagerEnabled")
+  const assetStatusCheckbox = document.getElementById("assetStatusEnabled")
+  const assetStatusOption = document.getElementById("assetStatusOption")
   const themingCheckbox = document.getElementById("themingEnabled")
   const themeControls = document.getElementById("themeControls")
   const themeRowsContainer = document.getElementById("themeRows")
@@ -243,6 +246,8 @@
         settings.dashboardHomeBriefingEnabled
       dashboardHomeBriefingOption.hidden = !settings.dashboardHomeEnabled
       statusManagerCheckbox.checked = settings.statusManagerEnabled
+      assetStatusCheckbox.checked = settings.assetStatusEnabled
+      assetStatusOption.hidden = !settings.statusManagerEnabled
       themingCheckbox.checked = settings.themingEnabled
       themeControls.hidden = !settings.themingEnabled
       hubs = settings.themingHubs || {}
@@ -273,6 +278,7 @@
         dashboardHomeEnabled: dashboardHomeCheckbox.checked,
         dashboardHomeBriefingEnabled: dashboardHomeBriefingCheckbox.checked,
         statusManagerEnabled: statusManagerCheckbox.checked,
+        assetStatusEnabled: assetStatusCheckbox.checked,
         themingEnabled: themingCheckbox.checked,
       },
       () => {
@@ -408,6 +414,11 @@
       statusManagerCheckbox.checked = Boolean(
         changes.statusManagerEnabled.newValue,
       )
+      assetStatusOption.hidden = !changes.statusManagerEnabled.newValue
+    }
+
+    if (changes.assetStatusEnabled) {
+      assetStatusCheckbox.checked = Boolean(changes.assetStatusEnabled.newValue)
     }
 
     if (changes.themingEnabled) {
@@ -459,7 +470,11 @@
     saveSettings()
   })
   dashboardHomeBriefingCheckbox.addEventListener("change", saveSettings)
-  statusManagerCheckbox.addEventListener("change", saveSettings)
+  statusManagerCheckbox.addEventListener("change", () => {
+    assetStatusOption.hidden = !statusManagerCheckbox.checked
+    saveSettings()
+  })
+  assetStatusCheckbox.addEventListener("change", saveSettings)
   themingCheckbox.addEventListener("change", () => {
     themeControls.hidden = !themingCheckbox.checked
     saveSettings()

@@ -90,4 +90,71 @@
   tr[data-archived] .mantine-Text-root:not(:is(.mantine-Badge-label .mantine-Text-root)) {
     opacity: 0.4;
   }
+
+  /* Asset workflow status (status-manager.assets.js): the pill reuses the
+     editor pill's look above, which matches the app's own grid badge. */
+  .amplience-asset-status {
+    flex: none;
+    min-width: 0;
+    background-color: var(--amplience-asset-status-color);
+  }
+
+  /* No status: just a tag icon, as on the app's grid cards. */
+  .amplience-asset-status.amplience-status-picker__pill--none {
+    display: inline-flex;
+    padding: 3px;
+    border: 0;
+    border-radius: var(--mantine-radius-sm, 4px);
+    color: var(--mantine-color-dimmed, #868e96);
+
+    svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover {
+      color: var(--mantine-color-text, #000);
+    }
+  }
+
+  /* Table view and gallery view: an asset without a status only shows the
+     icon while its row or card is hovered or focused, to keep the list
+     quiet. */
+  .amplience-asset-status-td > .amplience-status-picker__pill--none {
+    opacity: 0;
+  }
+
+  tr:is(:hover, :focus-within) > .amplience-asset-status-td > .amplience-status-picker__pill--none,
+  .amplience-asset-status[aria-expanded="true"] {
+    /* Also while its menu is open, as the menu is outside the row or card. */
+    opacity: 1;
+  }
+
+  /* Gallery view: over the card's bottom-left corner, clear of the title
+     the card shows at the top on hover. (On narrow cards the app's hover
+     action bar, centred near the bottom, can cover part of it.) */
+  [data-testid="resource-card-shell"] > .amplience-asset-status {
+    position: absolute;
+    z-index: 1;
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    /* The app's status colours are see-through, so give them a solid base
+       to stay readable over the image. */
+    background:
+      linear-gradient(var(--amplience-asset-status-color), var(--amplience-asset-status-color)),
+      var(--mantine-color-body, #fff);
+    box-shadow: var(--mantine-shadow-xs);
+  }
+
+  [data-testid="resource-card-shell"] > .amplience-status-picker__pill--none {
+    background: var(--mantine-color-body, #fff);
+    opacity: 0;
+  }
+
+  [data-testid="resource-card-shell"]:is(:hover, :focus-within)
+    > .amplience-status-picker__pill--none,
+  [data-testid="resource-card-shell"] > .amplience-asset-status[aria-expanded="true"] {
+    opacity: 1;
+  }
 }

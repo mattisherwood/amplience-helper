@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Amplience Helper",
-  "version": "2.14.1",
+  "version": "2.15.0",
   "description": "A suite of tools bundled in a browser extension to help every-day Amplience super-users create content at the speed of ideas.",
   "browser_specific_settings": {
     "gecko": {
@@ -284,7 +284,8 @@
       "js": [
         "modules/status-manager/status-manager.api.js",
         "modules/status-manager/status-manager.nextgen.js",
-        "modules/status-manager/status-manager.settings.js"
+        "modules/status-manager/status-manager.settings.js",
+        "modules/status-manager/status-manager.assets.js"
       ],
       "run_at": "document_idle"
     },
