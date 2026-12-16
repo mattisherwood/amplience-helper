@@ -17,7 +17,7 @@ Use either:
 
 The setting key is `statusManagerEnabled` in `chrome.storage.sync`. It defaults to `true`; it has no effect until a status is renamed to end in "(Archived)".
 
-The asset status views have their own sub-option on the options page, **Asset workflow status in more views** (`assetStatusEnabled`, default `false`). They run only while both keys are on.
+The asset status views have their own sub-option on the options page, **Asset workflow status in more views** (`assetStatusEnabled`, default `true`). They run only while both keys are on.
 
 ## What It Does
 

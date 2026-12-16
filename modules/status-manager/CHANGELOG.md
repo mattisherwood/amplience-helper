@@ -6,7 +6,7 @@
 
 - Asset workflow status in the new UI's DAM, beyond the grid cards (`status-manager.assets.js`): a "Status" column in the table view, a badge over each gallery card's bottom-left corner, and a badge after the publish status badge in the Asset info panel (asset preview and the library's side panel). Each opens a picker with the app's five fixed statuses.
   - Writes with the call the app's grid pill makes: `PUT https://dam-api.amplience.net/v1.5.0/assets` with `{ mode: "overwrite", assets: [{ id, workflow: { status } }] }`, the token as `Bearer <token>?mediahub=<id>` and `x-amp-mode: UI`.
-  - New sub-option `assetStatusEnabled` (options page only, default off); active only while `statusManagerEnabled` is also on.
+  - New sub-option `assetStatusEnabled` (options page only, default on); active only while `statusManagerEnabled` is also on.
 - Bridge (job 4): tags gallery cards and Asset info panels with `data-amplience-asset-id` (from React props), answers `amplience-helper:asset-statuses-request` with the media hub id and every cached asset status (from the `damApi` query cache), and after `amplience-helper:asset-changed` invalidates the `Asset` (that id) and `Asset`/`FACETS` tags, as the app does.
 
 ### Changed

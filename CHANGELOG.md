@@ -4,11 +4,11 @@
 
 ### Summary
 
-In the new UI's assets screens, an asset's workflow status is no longer only on grid cards: it's in the table and gallery views and next to the publish status in the asset preview, and you can change it from any of them. Turn it on with Status Manager's new "Asset workflow status in more views" option.
+In the new UI's assets screens, an asset's workflow status is no longer only on grid cards: it's in the table and gallery views and next to the publish status in the asset preview, and you can change it from any of them. It can be turned off with Status Manager's new "Asset workflow status in more views" option.
 
 ### Module Highlights
 
-- Status Manager: A "Status" column in the assets table view, a status badge on each gallery card, and a status badge next to the publish status in the asset preview and the Asset info side panel. Click a badge to pick Draft, In Review, Approved, Rejected or Archived, the same statuses as the grid view. Assets without a status show a small tag icon instead (in the table and gallery, only while you hover over the row or card). Off by default for now; switch it on under Status Manager on the options page.
+- Status Manager: A "Status" column in the assets table view, a status badge on each gallery card, and a status badge next to the publish status in the asset preview and the Asset info side panel. Click a badge to pick Draft, In Review, Approved, Rejected or Archived, the same statuses as the grid view. Assets without a status show a small tag icon instead (in the table and gallery, only while you hover over the row or card). It can be turned off under Status Manager on the options page.
 - Style Patches: The workflow status badge on asset grid cards gets a solid background, so it stays readable over the thumbnail.
 
 ## v2.14.1 - 2026-12-11

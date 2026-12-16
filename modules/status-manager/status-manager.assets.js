@@ -25,7 +25,7 @@
 
   const DEFAULT_SETTINGS = {
     statusManagerEnabled: true,
-    assetStatusEnabled: false,
+    assetStatusEnabled: true,
   }
 
   // The app's own list (verified 2026-12-16). Colours are Mantine's

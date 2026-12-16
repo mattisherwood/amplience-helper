@@ -22,7 +22,7 @@
     dashboardHomeEnabled: true,
     dashboardHomeBriefingEnabled: true,
     statusManagerEnabled: true,
-    assetStatusEnabled: false,
+    assetStatusEnabled: true,
     themingEnabled: true,
     themingHubs: {},
   }
