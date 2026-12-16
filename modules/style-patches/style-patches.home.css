@@ -88,19 +88,19 @@
   .apps__body {
     height: auto;
     align-items: stretch;
-    gap: 60px 80px;
-    padding: 80px 40px;
+    gap: 40px;
+    padding: 40px;
   }
 
   .primary-app__wrap {
     padding-top: 0;
-    gap: 24px;
+    gap: 20px;
   }
 
   .primary-app {
     position: relative;
     height: auto;
-    width: auto;
+    flex: 1 0 min(270px, 100%);
     margin: 0;
 
     .primary-app__icon-wrap,
@@ -137,7 +137,7 @@
   }
 
   .apps__image-studio {
-    margin-block: 0 60px;
+    margin-block: 0 40px;
   }
 
   /* Footer */
