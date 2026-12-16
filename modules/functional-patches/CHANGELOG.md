@@ -1,5 +1,11 @@
 # Functional Patches Changelog
 
+## 2026-12-16 (extension v2.15.1)
+
+### Added
+
+- Keep the preview closed until a new item is saved (`newItemPreviewEnabled`, on by default): on a new, never-saved content item (`/content-items/new:` URL), the Visualization panel is closed by clicking the app's Preview button, and opened again when the first save takes you to the saved item's URL. Opening the panel yourself before saving is respected. New UI only.
+
 ## 2026-12-09 (extension v2.12.2)
 
 ### Added

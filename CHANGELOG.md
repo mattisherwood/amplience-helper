@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.15.1 - 2026-12-16
+
+### Summary
+
+In the new UI, a brand-new content item no longer opens with an empty preview: the Visualization panel opens once you've saved the item, like the classic UI.
+
+### Module Highlights
+
+- Functional Patches: A new content item in the new UI opens without the Visualization panel, as there's nothing to show until it's saved. The panel opens when you save the item for the first time. If you open it yourself before saving, it stays open. On by default; to turn it off, untick "Keep the preview closed until a new item is saved" under "Enable Functional Patches" on the options page.
+
 ## v2.15.0 - 2026-12-16
 
 ### Summary

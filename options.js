@@ -17,6 +17,7 @@
     previewLocaleSyncEnabled: true,
     chooserQuickAddEnabled: true,
     thumbnailTabSkipEnabled: true,
+    newItemPreviewEnabled: true,
     enhancedNamingEnabled: true,
     skipSplashScreenEnabled: false,
     dashboardHomeEnabled: true,
@@ -85,6 +86,10 @@
   const thumbnailTabSkipOption = document.getElementById(
     "thumbnailTabSkipOption",
   )
+  const newItemPreviewCheckbox = document.getElementById(
+    "newItemPreviewEnabled",
+  )
+  const newItemPreviewOption = document.getElementById("newItemPreviewOption")
   const enhancedNamingCheckbox = document.getElementById(
     "enhancedNamingEnabled",
   )
@@ -239,6 +244,8 @@
       chooserQuickAddOption.hidden = !settings.functionalPatchesEnabled
       thumbnailTabSkipCheckbox.checked = settings.thumbnailTabSkipEnabled
       thumbnailTabSkipOption.hidden = !settings.functionalPatchesEnabled
+      newItemPreviewCheckbox.checked = settings.newItemPreviewEnabled
+      newItemPreviewOption.hidden = !settings.functionalPatchesEnabled
       enhancedNamingCheckbox.checked = settings.enhancedNamingEnabled
       skipSplashScreenCheckbox.checked = settings.skipSplashScreenEnabled
       dashboardHomeCheckbox.checked = settings.dashboardHomeEnabled
@@ -273,6 +280,7 @@
         previewLocaleSyncEnabled: previewLocaleSyncCheckbox.checked,
         chooserQuickAddEnabled: chooserQuickAddCheckbox.checked,
         thumbnailTabSkipEnabled: thumbnailTabSkipCheckbox.checked,
+        newItemPreviewEnabled: newItemPreviewCheckbox.checked,
         enhancedNamingEnabled: enhancedNamingCheckbox.checked,
         skipSplashScreenEnabled: skipSplashScreenCheckbox.checked,
         dashboardHomeEnabled: dashboardHomeCheckbox.checked,
@@ -365,6 +373,7 @@
       previewLocaleSyncOption.hidden = !changes.functionalPatchesEnabled.newValue
       chooserQuickAddOption.hidden = !changes.functionalPatchesEnabled.newValue
       thumbnailTabSkipOption.hidden = !changes.functionalPatchesEnabled.newValue
+      newItemPreviewOption.hidden = !changes.functionalPatchesEnabled.newValue
     }
 
     if (changes.previewLocaleSyncEnabled) {
@@ -382,6 +391,12 @@
     if (changes.thumbnailTabSkipEnabled) {
       thumbnailTabSkipCheckbox.checked = Boolean(
         changes.thumbnailTabSkipEnabled.newValue,
+      )
+    }
+
+    if (changes.newItemPreviewEnabled) {
+      newItemPreviewCheckbox.checked = Boolean(
+        changes.newItemPreviewEnabled.newValue,
       )
     }
 
@@ -458,11 +473,13 @@
     previewLocaleSyncOption.hidden = !functionalPatchesCheckbox.checked
     chooserQuickAddOption.hidden = !functionalPatchesCheckbox.checked
     thumbnailTabSkipOption.hidden = !functionalPatchesCheckbox.checked
+    newItemPreviewOption.hidden = !functionalPatchesCheckbox.checked
     saveSettings()
   })
   previewLocaleSyncCheckbox.addEventListener("change", saveSettings)
   chooserQuickAddCheckbox.addEventListener("change", saveSettings)
   thumbnailTabSkipCheckbox.addEventListener("change", saveSettings)
+  newItemPreviewCheckbox.addEventListener("change", saveSettings)
   enhancedNamingCheckbox.addEventListener("change", saveSettings)
   skipSplashScreenCheckbox.addEventListener("change", saveSettings)
   dashboardHomeCheckbox.addEventListener("change", () => {
