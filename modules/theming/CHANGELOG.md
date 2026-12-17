@@ -1,5 +1,11 @@
 # Theming Changelog
 
+## 2026-12-17 (extension v2.15.2)
+
+### Added
+
+- The new UI's hub switcher shows each hub's colour, as the classic UI does: a circle before each hub in the menu (outlined in the hub's colour, filled with a tick for the current hub) and a filled circle in the trigger. `theming.js` writes one generated stylesheet that maps each saved hub to `--hub-row-color` / `--hub-row-bg-color`, matched on the Combobox option's `value` (the hub key), and `theming.nextgen.css` draws the circles. Hubs with no saved theme get the default blue.
+
 ## 2026-12-10 (extension v2.13.0)
 
 ### Changed

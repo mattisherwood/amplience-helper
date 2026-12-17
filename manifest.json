@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Amplience Helper",
-  "version": "2.15.0",
+  "version": "2.15.2",
   "description": "A suite of tools bundled in a browser extension to help every-day Amplience super-users create content at the speed of ideas.",
   "browser_specific_settings": {
     "gecko": {
@@ -243,6 +243,14 @@
         "https://unifiedapp.amplience.net/*"
       ],
       "js": ["modules/functional-patches/thumbnail-tab-skip.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://nextgen.amplience.net/*",
+        "https://unifiedapp.amplience.net/*"
+      ],
+      "js": ["modules/functional-patches/new-item-preview.js"],
       "run_at": "document_idle"
     },
     {

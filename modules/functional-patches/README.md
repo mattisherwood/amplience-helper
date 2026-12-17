@@ -11,12 +11,13 @@ Small fixes to how Amplience behaves, rather than how it looks (that's [Style Pa
 
 Setting keys in `chrome.storage.sync`:
 
-| Key                        | Toggle                                          | Default |
-| -------------------------- | ----------------------------------------------- | ------- |
-| `functionalPatchesEnabled` | Enable Functional Patches                       | on      |
-| `previewLocaleSyncEnabled` | Keep the preview's locale in step with the item | on      |
-| `chooserQuickAddEnabled`   | One-click add in the content chooser            | on      |
-| `thumbnailTabSkipEnabled`  | Skip thumbnail previews when tabbing            | on      |
+| Key                        | Toggle                                            | Default |
+| -------------------------- | ------------------------------------------------- | ------- |
+| `functionalPatchesEnabled` | Enable Functional Patches                         | on      |
+| `previewLocaleSyncEnabled` | Keep the preview's locale in step with the item   | on      |
+| `chooserQuickAddEnabled`   | One-click add in the content chooser              | on      |
+| `thumbnailTabSkipEnabled`  | Skip thumbnail previews when tabbing              | on      |
+| `newItemPreviewEnabled`    | Keep the preview closed until a new item is saved | on      |
 
 A patch runs only when both its own key and `functionalPatchesEnabled` are on. Changes apply straight away, without a page reload.
 
@@ -137,9 +138,41 @@ It doesn't change how much the previews cost to load or render: they still load 
 
 If either selector stops matching, Tab behaves as it does natively.
 
+### Keep the preview closed until a new item is saved (`new-item-preview.js`)
+
+The new UI opens the Visualization panel on a brand-new item before it has ever been saved, when there's nothing for it to show. The classic UI only opened it after the first save. This patch restores that: it closes the panel on a new item, and opens it again after the item's first save.
+
+#### Scope
+
+New UI only: `https://nextgen.amplience.net/*` and `https://unifiedapp.amplience.net/*`. No CSS.
+
+#### How it works
+
+| Signal                | Source                                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| New, never-saved item | URL path contains `/content-items/new:` (e.g. `new:new1~<type id>~<repo id>`, checked 2026-12-16), or `editor:new:`         |
+| Saved item            | URL path contains `/content-items/<uuid>` (same pattern as Status Manager)                                                  |
+| Panel open / closed   | `[data-testid="icon-bar-tab-preview"]`'s `aria-pressed`                                                                     |
+
+A `MutationObserver` (throttled to one check per animation frame, and also watching `aria-pressed`) runs the check:
+
+1. On a new item whose path it hasn't handled yet, once the Preview button renders: if the panel is open, click the button to close it. Each new item is handled once, so opening the panel yourself sticks.
+2. If you reopen the panel on that new item, the patch forgets that it closed it.
+3. When the URL goes straight from the new item to a saved item's (the first save), and the patch closed the panel, click the button to open it (only if it's still closed).
+
+It clicks the app's own button rather than changing the URL's `panel.editor-preview` parameter, so the app keeps its own state. The open/closed state isn't stored anywhere else (not in `localStorage`), so it doesn't carry over to other items.
+
+The panel may show for a moment before it closes, while the editor renders.
+
+#### If Amplience changes
+
+- The Preview button's selector or `aria-pressed` changes: nothing is clicked, and the panel behaves natively.
+- The new-item URL changes: the patch doesn't recognise new items, and the panel behaves natively.
+- The first save no longer goes straight to the saved item's URL: the panel stays closed after saving, and you open it with the Preview button (or <kbd>V</kbd> with Hotkeys on).
+
 ## Troubleshooting
 
 1. On the options page, check **Enable Functional Patches** and the patch's sub-option are both on.
-2. Preview locale sync: open an item that uses item-level localisation, with the preview panel open. One-click add: open a content link field's "Choose content" dialog in the new UI, in thumbs view. Thumbnail Tab skip: any thumbs view in the new UI; check the preview iframes have the `inert` attribute.
-3. Check DevTools > Sources > Content scripts to verify the patch's script (`preview-locale-sync.js`, `chooser-quick-add.js` or `thumbnail-tab-skip.js`) is injected.
+2. Preview locale sync: open an item that uses item-level localisation, with the preview panel open. One-click add: open a content link field's "Choose content" dialog in the new UI, in thumbs view. Thumbnail Tab skip: any thumbs view in the new UI; check the preview iframes have the `inert` attribute. New item preview: create a new content item in the new UI.
+3. Check DevTools > Sources > Content scripts to verify the patch's script (`preview-locale-sync.js`, `chooser-quick-add.js`, `thumbnail-tab-skip.js` or `new-item-preview.js`) is injected.
 4. If it's injected but nothing happens, check the patch's selectors above still match.

@@ -133,6 +133,38 @@
     if (menuToggle) menuToggle.style.setProperty("--hub-row-color", color)
   }
 
+  /*
+   * New UI hub switcher: a coloured circle per hub, as in the classic UI.
+   * Its options are Mantine Combobox options whose value attribute is the
+   * hub key, so rather than patching rows as they render, this keeps one
+   * generated stylesheet mapping each saved hub to its colour; the circles
+   * themselves are drawn by theming.nextgen.css (gated on
+   * data-amplience-theming). If the options lose that attribute, every hub
+   * just gets the default blue circle.
+   */
+  const HUB_SWITCHER_STYLE_ID = "amplience-helper-hub-switcher-colors"
+
+  function updateHubSwitcherColors(hubs) {
+    let style = document.getElementById(HUB_SWITCHER_STYLE_ID)
+    if (!style) {
+      style = document.createElement("style")
+      style.id = HUB_SWITCHER_STYLE_ID
+      document.head.append(style)
+    }
+
+    style.textContent = Object.entries(hubs)
+      .filter(
+        ([hubName, hubTheme]) => hubTheme?.color && !isExcludedHub(hubName),
+      )
+      .map(
+        ([hubName, hubTheme]) =>
+          `[data-combobox-option][value=${CSS.escape(hubName)}] {` +
+          ` --hub-row-color: rgb(${hubTheme.color});` +
+          ` --hub-row-bg-color: ${hubTheme.isDark ? "#000" : "#fff"}; }`,
+      )
+      .join("\n")
+  }
+
   /**
    * Apply the theme for the current hub.
    * If the hub doesn't exist, create it with default values.
@@ -141,6 +173,8 @@
     if (!chrome.runtime?.id) return
     chrome.storage.sync.get(DEFAULT_SETTINGS, (settings) => {
       const hubName = getHubName()
+
+      if (IS_NEXTGEN) updateHubSwitcherColors(settings.themingHubs || {})
 
       // Only apply theming if enabled
       applyThemingSetting(settings.themingEnabled)
