@@ -20,7 +20,7 @@ The extension addresses day-to-day pain points such as:
 - Many flows require lots of clicking; keyboard shortcuts cut that
 - Visual sameness across hubs makes mistakes easy, so hub-specific GUI theming helps with that.
 
-So the current modules are themed-hubs, smarter favicons/titles, flow filters, hotkeys, and CSS patches.
+So the current modules are themed-hubs, smarter favicons/titles, flow filters, hotkeys, table refresh buttons, and CSS patches.
 
 And the deployment mechanism is nimble, so other changes can be easily implemented to address other user pains identified in the future.
 
@@ -42,6 +42,7 @@ amplience-helper/
 │   ├── hotkeys/           # Keyboard shortcuts + ? help overlay
 │   ├── status-manager/    # Hides "(Archived)" statuses; new UI editor status picker + archive button
 │   ├── style-patches/     # Responsive/readability CSS overrides
+│   ├── table-refresh/     # New UI: refresh button on the Flow runs and Reviews lists
 │   └── theming/           # Per-hub colour + dark mode
 ├── CHANGELOG.md           # User-focused, top-level
 ├── CHANGELOG-templates.md # Release templates + release checklist
@@ -61,6 +62,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - `faviconSwapperEnabled` (Favicon & Title Updater)
 - `dashboardHomeEnabled` (Dashboard Home) + `dashboardHomeBriefingEnabled` (its "Brief me" AI briefing; options page only)
 - `statusManagerEnabled` (Status Manager) + `assetStatusEnabled` (its asset workflow status in the DAM's table, gallery and Asset info panel; options page only)
+- `tableRefreshEnabled` (Table Refresh)
 - `functionalPatchesEnabled` (Functional Patches, parent toggle) + one key per patch, e.g. `previewLocaleSyncEnabled` (options page only; a patch runs only when both are on)
 
 **Style scoping pattern.** CSS-injecting modules gate their styles on a `data-amplience-*="enabled"` attribute on `<html>`, set/cleared by the module's JS in response to its toggle. Examples: `data-amplience-style-patches="enabled"`, `data-amplience-theming="enabled"`. Every CSS rule must be scoped to its attribute so disabling instantly reverts. Don't write unscoped CSS.
@@ -86,6 +88,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - Hotkeys: `app.amplience.net/content*` (`hotkeys.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`hotkeys.nextgen.js`)
 - Dashboard Home: `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`dashboard-home.host.js`, `.panels.js`, `.figures.js`, `.briefing.js`, `.summary.js`, `.content.js`, `.assets.js`, `.automation.js` and `dashboard-home.js` + CSS, plus `dashboard-home.guard.js` in the page's own `"world": "MAIN"` at `document_start`)
 - Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.api.js`, `status-manager.nextgen.js`, `status-manager.settings.js`, `status-manager.assets.js` + `.nextgen.css`, and `status-manager.bridge.js` in the page's own `"world": "MAIN"`, on the new UI only (editor status picker, archive button on Settings > Workflow statuses, asset status in the DAM's table/gallery/Asset info panel; the bridge keeps the open editor's item version in step, refreshes the app's status list, and reads/refreshes the app's asset cache)
+- Table Refresh: `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`table-refresh.js` + `.css`; plus `table-refresh.bridge.js` in the page's own `"world": "MAIN"`, which asks the app to refetch the Flow runs and Reviews lists, and reads the header ⋮ menu's `actions` prop so the duplicate native Refresh can be hidden)
 - Theming: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Style patches: `app.amplience.net/*` (per-area CSS under `/content/*`, `/media/*`, `/content-studio/*`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*`
 - Functional patches: preview locale sync on `app.amplience.net/content/*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`preview-locale-sync.js`, one file with a small adapter per UI); chooser one-click add on `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` only (`chooser-quick-add.js` + `.css`); thumbnail Tab skip on the same new-UI hosts (`thumbnail-tab-skip.js`, no CSS); new item preview on the same new-UI hosts (`new-item-preview.js`, no CSS)

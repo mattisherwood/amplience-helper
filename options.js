@@ -24,6 +24,7 @@
     dashboardHomeBriefingEnabled: true,
     statusManagerEnabled: true,
     assetStatusEnabled: true,
+    tableRefreshEnabled: true,
     themingEnabled: true,
     themingHubs: {},
   }
@@ -106,6 +107,7 @@
   const statusManagerCheckbox = document.getElementById("statusManagerEnabled")
   const assetStatusCheckbox = document.getElementById("assetStatusEnabled")
   const assetStatusOption = document.getElementById("assetStatusOption")
+  const tableRefreshCheckbox = document.getElementById("tableRefreshEnabled")
   const themingCheckbox = document.getElementById("themingEnabled")
   const themeControls = document.getElementById("themeControls")
   const themeRowsContainer = document.getElementById("themeRows")
@@ -255,6 +257,7 @@
       statusManagerCheckbox.checked = settings.statusManagerEnabled
       assetStatusCheckbox.checked = settings.assetStatusEnabled
       assetStatusOption.hidden = !settings.statusManagerEnabled
+      tableRefreshCheckbox.checked = settings.tableRefreshEnabled
       themingCheckbox.checked = settings.themingEnabled
       themeControls.hidden = !settings.themingEnabled
       hubs = settings.themingHubs || {}
@@ -287,6 +290,7 @@
         dashboardHomeBriefingEnabled: dashboardHomeBriefingCheckbox.checked,
         statusManagerEnabled: statusManagerCheckbox.checked,
         assetStatusEnabled: assetStatusCheckbox.checked,
+        tableRefreshEnabled: tableRefreshCheckbox.checked,
         themingEnabled: themingCheckbox.checked,
       },
       () => {
@@ -436,6 +440,12 @@
       assetStatusCheckbox.checked = Boolean(changes.assetStatusEnabled.newValue)
     }
 
+    if (changes.tableRefreshEnabled) {
+      tableRefreshCheckbox.checked = Boolean(
+        changes.tableRefreshEnabled.newValue,
+      )
+    }
+
     if (changes.themingEnabled) {
       themingCheckbox.checked = Boolean(changes.themingEnabled.newValue)
       themeControls.hidden = !changes.themingEnabled.newValue
@@ -492,6 +502,7 @@
     saveSettings()
   })
   assetStatusCheckbox.addEventListener("change", saveSettings)
+  tableRefreshCheckbox.addEventListener("change", saveSettings)
   themingCheckbox.addEventListener("change", () => {
     themeControls.hidden = !themingCheckbox.checked
     saveSettings()
