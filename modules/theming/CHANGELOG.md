@@ -1,6 +1,6 @@
 # Theming Changelog
 
-## 2026-12-17 (extension v2.15.1)
+## 2026-12-17 (extension v2.15.2)
 
 ### Added
 
