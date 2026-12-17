@@ -109,3 +109,50 @@
     }
   }
 }
+
+
+/* ============== HUB SWITCHER ============== */
+/* A circle per hub in the hub-select menu, as in the classic UI: outlined   */
+/* in the hub's colour, filled with a tick for the current hub. Each option's */
+/* --hub-row-color / --hub-row-bg-color comes from the stylesheet theming.js  */
+/* generates (keyed on the option's value, which is the hub key); hubs with   */
+/* no saved theme get the default blue. The trigger shows the current hub's   */
+/* colour, filled.                                                           */
+/*                                                                           */
+/* Targets: the trigger's data-testid="hub-select", and the Combobox          */
+/* dropdown holding the "Search hubs…" input (it's portalled away from the    */
+/* trigger, so that input is what tells it apart from other dropdowns). If    */
+/* either changes, the circles just don't show.                               */
+
+[data-amplience-theming="enabled"] {
+  [data-testid="hub-select"] > .mantine-Group-root > p::before,
+  .mantine-Combobox-dropdown:has(input[placeholder^="Search hubs"])
+    [data-combobox-option]
+    > .mantine-Group-root::before {
+    content: "";
+    flex: none;
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: solid 2px var(--hub-row-color, rgb(3, 116, 221));
+    border-radius: 50%;
+    background: var(--hub-row-bg-color, #fff) center / 80% no-repeat;
+    vertical-align: middle;
+  }
+
+  [data-testid="hub-select"] > .mantine-Group-root > p::before {
+    margin-inline-end: var(--mantine-spacing-xs);
+    border-color: rgb(var(--theme-color-rgb));
+    background-color: rgb(var(--theme-color-rgb));
+  }
+
+  /* Current hub: filled, with a white tick and a thin white ring so it */
+  /* still shows on the row's own highlight colour.                      */
+  .mantine-Combobox-dropdown:has(input[placeholder^="Search hubs"])
+    [data-combobox-option][data-selected="true"]
+    > .mantine-Group-root::before {
+    background-color: var(--hub-row-color, rgb(3, 116, 221));
+    background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'><path d='M5 12l5 5l10 -10'/></svg>");
+    box-shadow: 0 0 0 1px #fff;
+  }
+}

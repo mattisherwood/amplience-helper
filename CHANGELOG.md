@@ -4,11 +4,12 @@
 
 ### Summary
 
-In the new UI, a brand-new content item no longer opens with an empty preview: the Visualization panel opens once you've saved the item, like the classic UI.
+In the new UI, a brand-new content item no longer opens with an empty preview: the Visualization panel opens once you've saved the item, like the classic UI. The hub switcher also shows each hub's colour, as it does in the classic UI.
 
 ### Module Highlights
 
 - Functional Patches: A new content item in the new UI opens without the Visualization panel, as there's nothing to show until it's saved. The panel opens when you save the item for the first time. If you open it yourself before saving, it stays open. On by default; to turn it off, untick "Keep the preview closed until a new item is saved" under "Enable Functional Patches" on the options page.
+- Theming: The new UI's hub switcher shows each hub's theme colour as a small circle next to its name, with a tick on the hub you're in, as in the classic UI. The hub you're in also gets a coloured circle in the switcher button.
 
 ## v2.15.0 - 2026-12-16
 
