@@ -25,6 +25,7 @@
     statusManagerEnabled: true,
     assetStatusEnabled: true,
     tableRefreshEnabled: true,
+    tableRefreshAutoInterval: 0,
     themingEnabled: true,
     themingHubs: {},
   }
@@ -108,6 +109,12 @@
   const assetStatusCheckbox = document.getElementById("assetStatusEnabled")
   const assetStatusOption = document.getElementById("assetStatusOption")
   const tableRefreshCheckbox = document.getElementById("tableRefreshEnabled")
+  const tableRefreshAutoSelect = document.getElementById(
+    "tableRefreshAutoInterval",
+  )
+  const tableRefreshAutoOption = document.getElementById(
+    "tableRefreshAutoOption",
+  )
   const themingCheckbox = document.getElementById("themingEnabled")
   const themeControls = document.getElementById("themeControls")
   const themeRowsContainer = document.getElementById("themeRows")
@@ -258,6 +265,8 @@
       assetStatusCheckbox.checked = settings.assetStatusEnabled
       assetStatusOption.hidden = !settings.statusManagerEnabled
       tableRefreshCheckbox.checked = settings.tableRefreshEnabled
+      tableRefreshAutoSelect.value = String(settings.tableRefreshAutoInterval)
+      tableRefreshAutoOption.hidden = !settings.tableRefreshEnabled
       themingCheckbox.checked = settings.themingEnabled
       themeControls.hidden = !settings.themingEnabled
       hubs = settings.themingHubs || {}
@@ -291,6 +300,7 @@
         statusManagerEnabled: statusManagerCheckbox.checked,
         assetStatusEnabled: assetStatusCheckbox.checked,
         tableRefreshEnabled: tableRefreshCheckbox.checked,
+        tableRefreshAutoInterval: Number(tableRefreshAutoSelect.value),
         themingEnabled: themingCheckbox.checked,
       },
       () => {
@@ -444,6 +454,13 @@
       tableRefreshCheckbox.checked = Boolean(
         changes.tableRefreshEnabled.newValue,
       )
+      tableRefreshAutoOption.hidden = !changes.tableRefreshEnabled.newValue
+    }
+
+    if (changes.tableRefreshAutoInterval) {
+      tableRefreshAutoSelect.value = String(
+        changes.tableRefreshAutoInterval.newValue,
+      )
     }
 
     if (changes.themingEnabled) {
@@ -502,7 +519,11 @@
     saveSettings()
   })
   assetStatusCheckbox.addEventListener("change", saveSettings)
-  tableRefreshCheckbox.addEventListener("change", saveSettings)
+  tableRefreshCheckbox.addEventListener("change", () => {
+    tableRefreshAutoOption.hidden = !tableRefreshCheckbox.checked
+    saveSettings()
+  })
+  tableRefreshAutoSelect.addEventListener("change", saveSettings)
   themingCheckbox.addEventListener("change", () => {
     themeControls.hidden = !themingCheckbox.checked
     saveSettings()

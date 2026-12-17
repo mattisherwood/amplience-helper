@@ -9,6 +9,8 @@ New Table Refresh module: in the new UI, the Flow runs and Reviews screens get a
 ### Module Highlights
 
 - Table Refresh: A refresh icon button between the search box and the ⋮ menu on the new UI's Flow runs and Reviews screens. It reloads just the list and keeps your search and filters. While the list loads, the icon spins and the table fades slightly. It's the same refresh as the app's ⋮ > "Refresh", so that menu item is hidden to avoid the duplicate, and on Flow runs, where it was the menu's only item, the ⋮ button is hidden too. On by default; turn it off with "Enable Table Refresh" in the popup or options.
+- Table Refresh: Optional auto-refresh, set on the options page (every 30, 60 or 90 seconds, 2 minutes or 5 minutes; off by default). It refreshes the list quietly in the background: the icon spins, but the list isn't dimmed. It pauses while the tab is hidden and catches up when you come back.
+- Style Patches: In the new UI's dark mode, the "Filters" button next to the search box is readable again.
 
 ## v2.15.2 - 2026-12-17
 

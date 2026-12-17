@@ -33,6 +33,13 @@ html[data-amplience-table-refresh="enabled"]
   background: var(--mantine-color-primary-1, rgba(0, 0, 0, 0.06));
 }
 
+/* Dark mode: primary-1 is near-white, so match the ⋮ button's dark hover
+   (Style Patches gives ghost buttons primary-9 in dark mode). */
+html[data-amplience-table-refresh="enabled"][data-mantine-color-scheme="dark"]
+  .amplience-helper-table-refresh:hover {
+  background: var(--mantine-color-primary-9);
+}
+
 html[data-amplience-table-refresh="enabled"]
   .amplience-helper-table-refresh:focus-visible {
   outline: 2px solid var(--mantine-primary-color-filled, #0374dd);
@@ -68,9 +75,10 @@ html[data-amplience-table-refresh="enabled"]
   }
 }
 
+/* Anticlockwise, the way the Tabler refresh icon's arrows point. */
 @keyframes amplience-helper-table-refresh-spin {
   to {
-    transform: rotate(360deg);
+    transform: rotate(-360deg);
   }
 }
 

@@ -418,6 +418,24 @@
         <p class="description">
             Adds a refresh button next to the search box on the new UI's Flow runs and Reviews screens, so you can reload the list without reloading the whole page. Your search and filters are kept. The duplicate "Refresh" in the ⋮ menu is hidden, and so is the ⋮ itself when that was its only item.
         </p>
+
+        <div class="sub-option" id="tableRefreshAutoOption" hidden>
+            <label class="option" for="tableRefreshAutoInterval">
+                Auto-refresh
+                <select id="tableRefreshAutoInterval">
+                    <option value="0">Off</option>
+                    <option value="30">Every 30 seconds</option>
+                    <option value="60">Every 60 seconds</option>
+                    <option value="90">Every 90 seconds</option>
+                    <option value="120">Every 2 minutes</option>
+                    <option value="300">Every 5 minutes</option>
+                </select>
+            </label>
+
+            <p class="description">
+                Refreshes the Flow runs or Reviews list in the background while you're on it. The refresh icon spins, but the list isn't dimmed. Paused while the tab is hidden, and refreshed as soon as you come back if one was due.
+            </p>
+        </div>
     </div>
 
     <div class="fieldset">

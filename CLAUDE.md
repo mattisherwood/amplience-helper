@@ -62,7 +62,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - `faviconSwapperEnabled` (Favicon & Title Updater)
 - `dashboardHomeEnabled` (Dashboard Home) + `dashboardHomeBriefingEnabled` (its "Brief me" AI briefing; options page only)
 - `statusManagerEnabled` (Status Manager) + `assetStatusEnabled` (its asset workflow status in the DAM's table, gallery and Asset info panel; options page only)
-- `tableRefreshEnabled` (Table Refresh)
+- `tableRefreshEnabled` (Table Refresh) + `tableRefreshAutoInterval` (its auto-refresh interval in seconds, 0 = off; options page only)
 - `functionalPatchesEnabled` (Functional Patches, parent toggle) + one key per patch, e.g. `previewLocaleSyncEnabled` (options page only; a patch runs only when both are on)
 
 **Style scoping pattern.** CSS-injecting modules gate their styles on a `data-amplience-*="enabled"` attribute on `<html>`, set/cleared by the module's JS in response to its toggle. Examples: `data-amplience-style-patches="enabled"`, `data-amplience-theming="enabled"`. Every CSS rule must be scoped to its attribute so disabling instantly reverts. Don't write unscoped CSS.

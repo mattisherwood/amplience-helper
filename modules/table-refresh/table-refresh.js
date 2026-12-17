@@ -23,9 +23,21 @@
   //   and on our button being in the same header).
   // Both come back as soon as our button goes (module off, or it couldn't be
   // added).
+  //
+  // Optional auto-refresh (options page): every N seconds the list on screen
+  // is refreshed in the background. The icon spins, but the table isn't
+  // dimmed and nothing is announced. It's skipped while the tab is hidden
+  // (and runs as soon as you come back if one was due) and while a refresh
+  // is already running. Any refresh, manual or auto, restarts the countdown.
+  // Ticked rows survive a refresh (checked 2026-12-17), so selections don't
+  // pause it.
 
   const SETTING_KEY = "tableRefreshEnabled"
-  const DEFAULT_SETTINGS = { [SETTING_KEY]: true }
+  // Seconds between auto-refreshes; 0 = off.
+  const INTERVAL_KEY = "tableRefreshAutoInterval"
+  const DEFAULT_SETTINGS = { [SETTING_KEY]: true, [INTERVAL_KEY]: 0 }
+  // The options page offers these; anything else counts as off.
+  const INTERVALS = [30, 60, 90, 120, 300]
 
   const HTML_ATTRIBUTE = "data-amplience-table-refresh"
   const BUTTON_CLASS = "amplience-helper-table-refresh"
@@ -77,6 +89,12 @@
   let busyButton = null
   let busyTimer = null
   let busyTable = null
+  // Whether the refresh under way is an auto-refresh.
+  let busyIsAuto = false
+  let autoInterval = 0
+  let autoTimer = null
+  // An auto-refresh came due while the tab was hidden.
+  let autoDue = false
   // When one of our headers' ⋮ buttons was last clicked (0 = not pending).
   let menuOpenedAt = 0
 
@@ -95,7 +113,7 @@
 
     button.type = "button"
     button.className = BUTTON_CLASS
-    button.title = "Refresh"
+    button.title = getTitle()
     button.setAttribute("aria-label", label)
     button.dataset.tableName = table.name
     button.innerHTML = ICON_SVG
@@ -104,6 +122,16 @@
     wrap.className = WRAP_CLASS
     wrap.appendChild(button)
     return wrap
+  }
+
+  function formatInterval(seconds) {
+    return seconds < 120 ? `${seconds} seconds` : `${seconds / 60} minutes`
+  }
+
+  function getTitle() {
+    return autoInterval
+      ? `Refresh (auto-refreshes every ${formatInterval(autoInterval)})`
+      : "Refresh"
   }
 
   function getLiveRegion() {
@@ -151,20 +179,28 @@
     busyTable.toggleAttribute(REFRESHING_ATTRIBUTE, refreshing)
   }
 
-  function onClick(event) {
-    const button = event.currentTarget
-
+  // A manual refresh dims the table and announces when it's done; an
+  // auto-refresh only spins the icon.
+  function refresh(button, isAuto) {
     // One refresh at a time.
     if (busyButton) return
 
     busyButton = button
-    busyTable = findTable(button)
+    busyIsAuto = isAuto
     setBusy(button, true)
-    setTableRefreshing(true)
-    getLiveRegion() // exists before it's updated, so it's announced
+
+    if (!isAuto) {
+      busyTable = findTable(button)
+      setTableRefreshing(true)
+      getLiveRegion() // exists before it's updated, so it's announced
+    }
 
     busyTimer = setTimeout(onDone, DONE_TIMEOUT_MS)
     document.dispatchEvent(new CustomEvent(REQUEST_EVENT))
+  }
+
+  function onClick(event) {
+    refresh(event.currentTarget, false)
   }
 
   function onDone() {
@@ -176,12 +212,57 @@
     busyTable = null
 
     // The list may have re-rendered or the route changed meanwhile.
-    if (busyButton.isConnected) {
+    if (!busyIsAuto && busyButton.isConnected) {
       const name = busyButton.dataset.tableName
       announce(`${name.charAt(0).toUpperCase()}${name.slice(1)} refreshed`)
     }
 
     busyButton = null
+    scheduleAuto()
+  }
+
+  // Starts the countdown to the next auto-refresh (if it's on).
+  function scheduleAuto() {
+    clearTimeout(autoTimer)
+    autoTimer = null
+    autoDue = false
+
+    if (enabled && autoInterval) {
+      autoTimer = setTimeout(autoRefresh, autoInterval * 1000)
+    }
+  }
+
+  function autoRefresh() {
+    autoTimer = null
+
+    // A refresh is already running; its end restarts the countdown.
+    if (busyButton) return
+
+    if (document.hidden) {
+      autoDue = true
+      return
+    }
+
+    const button = document.querySelector(`.${BUTTON_CLASS}`)
+    if (button) {
+      refresh(button, true)
+    } else {
+      scheduleAuto() // not on Flow runs or Reviews right now
+    }
+  }
+
+  function onVisibilityChange() {
+    if (!document.hidden && autoDue) autoRefresh()
+  }
+
+  function setAutoInterval(seconds) {
+    autoInterval = INTERVALS.includes(Number(seconds)) ? Number(seconds) : 0
+
+    document.querySelectorAll(`.${BUTTON_CLASS}`).forEach((button) => {
+      button.title = getTitle()
+    })
+
+    if (!busyButton) scheduleAuto()
   }
 
   function ensureButtons() {
@@ -293,6 +374,8 @@
     document.documentElement.setAttribute(HTML_ATTRIBUTE, "enabled")
     document.addEventListener(DONE_EVENT, onDone)
     document.addEventListener("click", onDocumentClick, true)
+    document.addEventListener("visibilitychange", onVisibilityChange)
+    scheduleAuto()
 
     // The app is a SPA: screens render late and change without a reload, so
     // watch the DOM rather than the URL.
@@ -312,7 +395,11 @@
 
     document.removeEventListener(DONE_EVENT, onDone)
     document.removeEventListener("click", onDocumentClick, true)
+    document.removeEventListener("visibilitychange", onVisibilityChange)
     menuOpenedAt = 0
+    clearTimeout(autoTimer)
+    autoTimer = null
+    autoDue = false
     clearTimeout(busyTimer)
     setTableRefreshing(false)
     busyTable = null
@@ -334,11 +421,18 @@
   }
 
   chrome.storage.sync.get(DEFAULT_SETTINGS, (settings) => {
+    setAutoInterval(settings[INTERVAL_KEY])
     apply(Boolean(settings[SETTING_KEY]))
   })
 
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "sync" && changes[SETTING_KEY]) {
+    if (area !== "sync") return
+
+    if (changes[INTERVAL_KEY]) {
+      setAutoInterval(changes[INTERVAL_KEY].newValue)
+    }
+
+    if (changes[SETTING_KEY]) {
       apply(Boolean(changes[SETTING_KEY].newValue))
     }
   })

@@ -9,8 +9,9 @@
 - New `tableRefreshEnabled` toggle in `chrome.storage.sync`, wired into both popup and options.
 
 - Removes the duplicate: hides the app's own Refresh item from that header's ⋮ menu, and hides the ⋮ button when Refresh was its only item (as on Flow runs). Both come back when the module is off. The bridge reads the ⋮ menu's `actions` prop to tell which case applies.
-- The table fades to 0.8 opacity (0.15s ease-in) and is marked `aria-busy` while it reloads; rows stay clickable.
-- Styled to match the ⋮ ghost ActionIcon next to it (radius, colour, hover, alignment).
+- Optional auto-refresh (options page): Off / 30 / 60 / 90 seconds / 2 / 5 minutes, stored as `tableRefreshAutoInterval` (seconds, default 0 = off). Refreshes in the background: the icon spins, but the table isn't dimmed and nothing is announced. Skipped while the tab is hidden (caught up on return) or a refresh is running; any refresh restarts the countdown.
+- Manual refreshes only: the table fades to 0.8 opacity (0.15s ease-in) and is marked `aria-busy` while it reloads; rows stay clickable.
+- Styled to match the ⋮ ghost ActionIcon next to it (radius, colour, hover, alignment), including its primary-9 hover in dark mode.
 
 ### Notes
 

@@ -13,6 +13,8 @@ Use either:
 
 The setting key is `tableRefreshEnabled` in `chrome.storage.sync`. It defaults to on, and turning it off removes the buttons straight away, without a reload.
 
+**Auto-refresh** is a sub-option on the options page only (shown while Table Refresh is on): a dropdown of Off, every 30, 60 or 90 seconds, every 2 minutes or every 5 minutes. The key is `tableRefreshAutoInterval`, in seconds (`0` = off, the default; any value not in that list counts as off). Changes apply straight away.
+
 ## What It Does
 
 - Adds an icon-only button (the same Tabler "refresh" icon the app uses) between the search box and the ⋮ (More actions) menu.
@@ -21,6 +23,19 @@ The setting key is `tableRefreshEnabled` in `chrome.storage.sync`. It defaults t
   - **Reviews:** the ⋮ menu also has "Bulk search", so only the Refresh item is hidden.
   - **Flow runs:** Refresh is the ⋮ menu's only item, so the ⋮ button is hidden.
   - Both come back as soon as our button goes (module off, or the button couldn't be added).
+
+## Auto-refresh
+
+While it's on and you're on Flow runs or Reviews, that list is refreshed in the background on the chosen interval:
+
+- The refresh icon spins, but the table isn't dimmed and nothing is announced to screen readers, so it doesn't disturb you.
+- The button's tooltip says it's on, e.g. "Refresh (auto-refreshes every 60 seconds)".
+- It's skipped while the tab is hidden, and runs as soon as you come back to the tab if one came due.
+- It's skipped while a refresh is already running.
+- Any refresh, manual or auto, restarts the countdown, so a manual refresh doesn't get an auto one straight after it.
+- Ticked rows, search and filters survive a refresh (checked 2026-12-17), so there's no need to pause it while you're selecting rows.
+
+It uses the same refetch as the button, via `refresh(button, isAuto)` in `table-refresh.js`, and a single `setTimeout` chain (`scheduleAuto()`). On other screens the timer just reschedules itself.
 
 ## Scope
 
@@ -113,4 +128,4 @@ Mantine portals the menu to `<body>`, and the app's ⋮ trigger doesn't carry th
 ## Possible Follow-ups
 
 - More tables (content items, assets, flows list): add a row to `TABLES` and its tag to the bridge.
-- Optional auto-refresh on an interval (under discussion).
+- Separate auto-refresh intervals per table, if they're ever needed.
