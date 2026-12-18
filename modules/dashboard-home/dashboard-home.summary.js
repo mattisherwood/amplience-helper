@@ -116,9 +116,6 @@
   const orMore = (value, more) => (more ? `${number(value)}+` : number(value))
   // A period in words: "day", "7 days".
   const daysText = (days) => (days === 1 ? "day" : `${days} days`)
-  // A share that isn't nothing but rounds to it reads "<1%", not "0%".
-  const share = (part, whole) =>
-    part > 0 && part / whole < 0.005 ? "<1%" : percent(part, whole)
 
   // Up or down a chevron, drawn like the app's (Tabler) icons.
   function chevron(up) {
@@ -450,6 +447,23 @@
     Other: "#a3b1bf",
   }
 
+  // Each feature's share of the allowance, in whole percents that add up to
+  // the headline's rounded figure (largest remainder), so the key's numbers
+  // sum to "N% of this month's allowance used" and match the segments' widths.
+  function allowanceShares(parts, total, headline) {
+    const exact = parts.map((item) => (item.credits / total) * headline)
+    const whole = exact.map(Math.floor)
+    const left = headline - whole.reduce((sum, value) => sum + value, 0)
+    exact
+      .map((value, index) => [value - whole[index], index])
+      .sort((a, b) => b[0] - a[0])
+      .slice(0, left)
+      .forEach(([, index]) => whole[index]++)
+    return whole.map((value, index) =>
+      value === 0 && parts[index].credits > 0 ? "<1%" : `${value}%`,
+    )
+  }
+
   function usageMeter() {
     const meter = el("div", "meter")
     const track = el("div", "meter-track")
@@ -482,11 +496,13 @@
         }),
       )
       track.replaceChildren(fill)
-      const summary = `${percent(used, allowance || 1)} of this month's AI credit allowance used`
+      const headline = Math.round((used / (allowance || 1)) * 100)
+      const summary = `${headline}% of this month's AI credit allowance used`
+      const shares = split ? allowanceShares(split, total, headline) : []
       track.setAttribute(
         "aria-label",
         split
-          ? `${summary}, split: ${split.map((item) => `${item.name} ${share(item.credits, total)}`).join(", ")}`
+          ? `${summary}, by feature: ${split.map((item, index) => `${item.name} ${shares[index]}`).join(", ")}`
           : summary,
       )
 
@@ -497,7 +513,7 @@
       }
       const list = el("ul", "meter-key-list")
       list.append(
-        ...split.map((item) => {
+        ...split.map((item, index) => {
           const row = el("li", "meter-key-row")
           const swatch = el("span", "meter-swatch")
           swatch.style.setProperty(
@@ -507,13 +523,13 @@
           row.append(
             swatch,
             el("span", "", item.name),
-            el("span", "meter-key-value", share(item.credits, total)),
+            el("span", "meter-key-value", shares[index]),
           )
           return row
         }),
       )
       key.replaceChildren(
-        el("p", "meter-key-title", "Split of the credits used"),
+        el("p", "meter-key-title", "Allowance used, by feature"),
         list,
       )
     }
