@@ -1,5 +1,11 @@
 # Dashboard Home Changelog
 
+## 2026-12-18 (extension v2.16.0)
+
+### Changed
+
+- The AI usage meter's key shows each feature's share of the month's allowance, not of the credits used, so its figures add up to the allowance line's percentage and match the segments' widths. `allowanceShares()` rounds by largest remainder so the whole percents sum to the headline's rounded figure; a feature that rounds to nothing still reads "<1%". The key's title is now "Allowance used, by feature", and the track's `aria-label` lists the same figures. The unused `share()` helper is gone.
+
 ## 2026-12-11 (extension v2.14.1)
 
 ### Changed

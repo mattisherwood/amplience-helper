@@ -1,5 +1,18 @@
 # Changelog
 
+## v2.16.0 - 2026-12-17
+
+### Summary
+
+New Table Refresh module: in the new UI, the Flow runs and Reviews screens get a refresh button next to the search box, so you can see new runs and reviews without reloading the whole page.
+
+### Module Highlights
+
+- Table Refresh: A refresh icon button between the search box and the ⋮ menu on the new UI's Flow runs and Reviews screens. It reloads just the list and keeps your search and filters. While the list loads, the icon spins and the table fades slightly. It's the same refresh as the app's ⋮ > "Refresh", so that menu item is hidden to avoid the duplicate, and on Flow runs, where it was the menu's only item, the ⋮ button is hidden too. On by default; turn it off with "Enable Table Refresh" in the popup or options.
+- Table Refresh: Optional auto-refresh, set on the options page (every 30, 60 or 90 seconds, 2 minutes or 5 minutes; off by default). It refreshes the list quietly in the background: the icon spins, but the list isn't dimmed. It pauses while the tab is hidden and catches up when you come back.
+- Style Patches: In the new UI's dark mode, the "Filters" button next to the search box is readable again.
+- Dashboard Home: The AI usage meter's key now splits the allowance used rather than the credits used, so its figures add up to the "% of this month's allowance used" line above it (for example 85% shows as 77% Workforce flows, 7% Assistant, 1% Image editing and <1% Other) and match the segments' widths on the bar.
+
 ## v2.15.2 - 2026-12-17
 
 ### Summary

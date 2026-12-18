@@ -1,5 +1,11 @@
 # Style Patches Changelog
 
+## 2026-12-17 (extension v2.16.0)
+
+### Fixed
+
+- New UI, dark mode: the search box's "Filters" button label was invisible (dark navy text on a dark navy background) and hard to read once filters were applied. It now uses the text colour, keeping the native highlight colour on hover, focus and while open.
+
 ## 2026-12-16 (extension v2.15.0)
 
 ### Fixed
