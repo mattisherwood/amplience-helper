@@ -20,7 +20,7 @@ The extension addresses day-to-day pain points such as:
 - Many flows require lots of clicking; keyboard shortcuts cut that
 - Visual sameness across hubs makes mistakes easy, so hub-specific GUI theming helps with that.
 
-So the current modules are themed-hubs, smarter favicons/titles, flow filters, hotkeys, table refresh buttons, and CSS patches.
+So the modules include hub theming, smarter favicons/titles, flow filters, flow migration and webhook listeners, hotkeys, an overview dashboard, status management, table refresh buttons, and style and functional patches.
 
 And the deployment mechanism is nimble, so other changes can be easily implemented to address other user pains identified in the future.
 
@@ -32,18 +32,27 @@ Vanilla JS, no build step, no `package.json`, no `node_modules`. The manifest lo
 amplience-helper/
 ├── manifest.json          # MV3 config — content scripts, host permissions, web-accessible resources
 ├── popup.html / popup.js  # Toolbar popup with module toggles
-├── options.html / options.js  # Full options page
+├── options.html / options.js  # Full options page; DEFAULT_SETTINGS in options.js lists every setting key
+├── color-picker.js        # Hub colour picker shared by the popup and options page
 ├── icons/                 # Extension icons (16/32/96/128)
 ├── modules/
-│   ├── dashboard-home/    # New UI: placeholder dashboard at /<username> + logo link
+│   ├── dashboard-home/    # New UI: Overview dashboard at /<username> (+ "Brief me" AI briefing) + logo link
+│   ├── enhanced-naming/   # Spells out the CMS and DAM app names in full
 │   ├── favicon-swapper/   # Per-area tab favicon + context-aware title prefix
-│   ├── flows-filter/      # Workforce content-flow search/filter UI
+│   ├── flows-filter/      # Workforce content-flow search/filter, archiving, tags and owner badges
+│   ├── flows-migration/   # Export/import flows as JSON (backups, moving flows between hubs)
+│   ├── flows-webhooks/    # Webhook listeners tab: list, create, edit, delete
 │   ├── functional-patches/ # Small behaviour fixes, each with its own sub-toggle (e.g. preview locale sync, chooser one-click add, new item preview)
-│   ├── hotkeys/           # Keyboard shortcuts + ? help overlay
-│   ├── status-manager/    # Hides "(Archived)" statuses; new UI editor status picker + archive button
+│   ├── hotkeys/           # Keyboard shortcuts + ? help overlay (+ optional on-screen keycast)
+│   ├── skip-splash-screen/ # Classic UI: skips the splash screen after login
+│   ├── status-manager/    # Hides "(Archived)" statuses; new UI editor status picker, archive button, asset workflow status
 │   ├── style-patches/     # Responsive/readability CSS overrides
-│   ├── table-refresh/     # New UI: refresh button on the Flow runs and Reviews lists
+│   ├── table-refresh/     # New UI: refresh button (+ optional auto-refresh) on the Flow runs and Reviews lists
 │   └── theming/           # Per-hub colour + dark mode
+├── scripts/check-version.sh # Checks manifest.json and CHANGELOG.md agree on the version (run by CI)
+├── .github/workflows/     # CI: version/manifest validation, web-ext lint, link check, release zip on tag
+├── screenshots/           # Images for the README and store listing
+├── PRIVACY.md             # What the extension reads and sends
 ├── CHANGELOG.md           # User-focused, top-level
 ├── CHANGELOG-templates.md # Release templates + release checklist
 └── README.md              # User & contributor docs
@@ -53,17 +62,11 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 
 ## Conventions — read before changing code
 
-**Settings.** All toggles and per-module data live in `chrome.storage.sync`. Keys observed in the codebase:
+**Settings.** All toggles and per-module data live in `chrome.storage.sync`. `DEFAULT_SETTINGS` at the top of `options.js` lists every key with its default, so it stays the single source of truth (`popup.js` repeats only the parent toggles). Naming:
 
-- `stylesEnabled` (Style Patches)
-- `flowFilter` (Flows Filter)
-- `hotkeysEnabled` (Hotkeys)
-- `themingEnabled` + `themingHubs` (Theming, per-hub object)
-- `faviconSwapperEnabled` (Favicon & Title Updater)
-- `dashboardHomeEnabled` (Dashboard Home) + `dashboardHomeBriefingEnabled` (its "Brief me" AI briefing; options page only)
-- `statusManagerEnabled` (Status Manager) + `assetStatusEnabled` (its asset workflow status in the DAM's table, gallery and Asset info panel; options page only)
-- `tableRefreshEnabled` (Table Refresh) + `tableRefreshAutoInterval` (its auto-refresh interval in seconds, 0 = off; options page only)
-- `functionalPatchesEnabled` (Functional Patches, parent toggle) + one key per patch, e.g. `previewLocaleSyncEnabled` (options page only; a patch runs only when both are on)
+- A module's toggle is `<name>Enabled`, with two older exceptions: `stylesEnabled` (Style Patches) and `flowFilter` (Flows Filter).
+- A sub-option (e.g. `hotkeysKeycastEnabled`, `assetStatusEnabled`, `previewLocaleSyncEnabled`) has its own key, appears on the options page only, and runs only while its parent is on too.
+- Non-boolean data: `themingHubs` (per-hub theme object) and `tableRefreshAutoInterval` (seconds, `0` = off).
 
 **Style scoping pattern.** CSS-injecting modules gate their styles on a `data-amplience-*="enabled"` attribute on `<html>`, set/cleared by the module's JS in response to its toggle. Examples: `data-amplience-style-patches="enabled"`, `data-amplience-theming="enabled"`. Every CSS rule must be scoped to its attribute so disabling instantly reverts. Don't write unscoped CSS.
 
@@ -85,6 +88,8 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 - Flows filter: `app.amplience.net/content-studio/*` (`flows-filter.js` + `table-view.css`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`flows-filter.nextgen.js` + `.nextgen.css`: card owner badges and tags), both after the shared `utils.js`, `flows-filter.api.js` and `flows-filter.owners.js` + `.owners.css` (owner badge/picker); plus `flows-filter.bridge.js` on the new UI in the page's own `"world": "MAIN"` (only asks the app to refetch its flow list)
 - Flows migration: `app.amplience.net/content-studio/*` (`flows-migration.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`flows-migration.nextgen.js`), both after the shared `flows-migration.core.js`
 - Flows webhooks: `app.amplience.net/content-studio/*` (`flows-webhooks.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`flows-webhooks.nextgen.js` + `flows-webhooks.nextgen.css`), both after the shared `flows-webhooks.core.js` + `flows-webhooks.dialog.js` and `flows-webhooks.css`; plus `flows-webhooks.bridge.js` on the new UI in the page's own `"world": "MAIN"` (no extra permission; it only asks the app to refetch its webhook list)
+- Enhanced naming: `app.amplience.net/*` (`enhanced-naming.js` + `.css`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (same JS + `enhanced-naming.nextgen.css`)
+- Skip splash screen: `app.amplience.net/*` (`skip-splash-screen.js`, no CSS)
 - Hotkeys: `app.amplience.net/content*` (`hotkeys.js`) and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`hotkeys.nextgen.js`)
 - Dashboard Home: `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (`dashboard-home.host.js`, `.panels.js`, `.figures.js`, `.briefing.js`, `.summary.js`, `.content.js`, `.assets.js`, `.automation.js` and `dashboard-home.js` + CSS, plus `dashboard-home.guard.js` in the page's own `"world": "MAIN"` at `document_start`)
 - Status Manager: `app.amplience.net/content*` and `nextgen.amplience.net/*` + `unifiedapp.amplience.net/*` (shared `status-manager.js` + CSS); plus `status-manager.api.js`, `status-manager.nextgen.js`, `status-manager.settings.js`, `status-manager.assets.js` + `.nextgen.css`, and `status-manager.bridge.js` in the page's own `"world": "MAIN"`, on the new UI only (editor status picker, archive button on Settings > Workflow statuses, asset status in the DAM's table/gallery/Asset info panel; the bridge keeps the open editor's item version in step, refreshes the app's status list, and reads/refreshes the app's asset cache)
@@ -98,7 +103,7 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 ## Adding a new module
 
 1. Create `modules/<name>/` with `<name>.js`, `<name>.css` (if needed), `README.md`, and `CHANGELOG.md`.
-2. Pick a `chrome.storage.sync` key (e.g. `<name>Enabled`). Default to `false` until you're confident.
+2. Pick a `chrome.storage.sync` key (e.g. `<name>Enabled`) and add it to the defaults in `options.js` and `popup.js`. Uncontroversial improvements that anyone would be happy to have default to `true`. Ones that change a familiar look or flow in a way some people may not want default to `false` (as Skip splash screen, Show hotkeys on screen and Stack localised fields do). A new functional patch starts `false` until it's tested in both UIs, then flips to `true`.
 3. Wire content scripts into `manifest.json` with the narrowest `matches` pattern that works.
 4. Add a toggle row to `popup.html` + `popup.js` and `options.html` + `options.js`. Wording must match.
 5. Make the module respond to its toggle changing live, and gate CSS on a `data-amplience-<name>="enabled"` attribute if it injects styles.
@@ -107,12 +112,15 @@ Each module folder is self-contained and ships its own `README.md` and `CHANGELO
 
 ## Releases
 
-Distribution is via the Chrome Web Store (auto-updates) plus manual Load-unpacked for developers. There's no CI; releases are manual:
+Distribution is via the Chrome Web Store (auto-updates) plus manual Load-unpacked for developers.
+
+CI (GitHub Actions) runs on pull requests and pushes to `main`: `validate-version` (manifest.json and CHANGELOG.md agree, via `scripts/check-version.sh`), `validate-manifest`, `web-ext-lint`, and `check-links` when Markdown changes. Releasing:
 
 1. Update module changelogs first, then root summary.
 2. Bump `manifest.json` `version` (semver-ish — see `CHANGELOG.md` history).
 3. Reload the unpacked extension and run the smoke tests in `CHANGELOG-templates.md`.
-4. Zip and upload to the Chrome Web Store listing.
+4. After merging, tag and push `v<version>` (e.g. `git tag v2.16.0 && git push origin v2.16.0`). The `release-zip` workflow attaches the zip to a GitHub Release.
+5. Upload that zip to the Chrome Web Store listing.
 
 When in doubt, default to a patch bump and explicitly call out user-visible changes in root `CHANGELOG.md`.
 
@@ -125,10 +133,13 @@ When in doubt, default to a patch bump and explicitly call out user-visible chan
 - **Work with the existing system functionality where sensible.** Conversely, triggering an existing function by emulating a button click means that, if the core team updates that functionality, the button click will still run the updated version of it. So balance these two aspects carefully to get the best resilience during platform updates.
 - **Keep functionality within modules.** This allows for good maintenance practice, and easy enabling/disabling should a particular functionality fail, or not be wanted by the end user.
 - **Update both the module README and the root CHANGELOG** when shipping behavioural changes. Keep root user-focused, keep module READMEs maintainer-focused.
+- **Keep hubs and clients unnamed.** The repo is public, so code comments, docs, changelogs and commit messages describe hubs generically ("a demo hub") rather than by name.
 - **Never add `manifest.json` permissions casually.** If something seems to need a new permission, surface that as a question.
 
 ## Useful skills for typical work here
 
+- **amplience-nextgen-ui** — how the new UI is built: routing, sign-in tokens, stable DOM hooks, MAIN-world bridges into the app's store, testing in the built-in browser. Read before working on a `.nextgen.js` file or a bridge.
+- **amplience-platform-reference** — verified Amplience API behaviour (Workforce GraphQL, webhook listeners, DAM API, AI credits).
 - **engineering:debug** — when a module breaks after an Amplience UI change. Reproduce → isolate selector/event → fix.
 - **engineering:code-review** — before merging PRs to `main`.
 - **engineering:documentation** — for README and CHANGELOG updates.
