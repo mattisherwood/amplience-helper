@@ -1,0 +1,128 @@
+/* Table Refresh - the refresh button beside the search box on the new UI's
+   Flow runs and Reviews screens. Styled to match the app's ghost ActionIcon
+   (the ⋮ More actions button next to it: 28px, --mantine-radius-xs, hover
+   --mantine-color-primary-1, colour --mantine-color-dark-text; checked
+   2026-12-17) using Mantine's theme variables, so it follows light and dark
+   mode. Every rule is scoped to the module's attribute so turning it off
+   reverts instantly. */
+
+/* Block wrapper, like the <span> around the ⋮ button, so both sit on the
+   same line box and line up. */
+html[data-amplience-table-refresh="enabled"]
+  .amplience-helper-table-refresh-wrap {
+  display: block;
+  flex: none;
+}
+
+html[data-amplience-table-refresh="enabled"] .amplience-helper-table-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--ai-size-md, 28px);
+  height: var(--ai-size-md, 28px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--mantine-radius-xs, 4px);
+  background: transparent;
+  color: var(--mantine-color-dark-text, currentColor);
+  cursor: pointer;
+}
+
+html[data-amplience-table-refresh="enabled"]
+  .amplience-helper-table-refresh:hover {
+  background: var(--mantine-color-primary-1, rgba(0, 0, 0, 0.06));
+}
+
+/* Dark mode: primary-1 is near-white, so match the ⋮ button's dark hover
+   (Style Patches gives ghost buttons primary-9 in dark mode). */
+html[data-amplience-table-refresh="enabled"][data-mantine-color-scheme="dark"]
+  .amplience-helper-table-refresh:hover {
+  background: var(--mantine-color-primary-9);
+}
+
+html[data-amplience-table-refresh="enabled"]
+  .amplience-helper-table-refresh:focus-visible {
+  outline: 2px solid var(--mantine-primary-color-filled, #0374dd);
+  outline-offset: 2px;
+}
+
+html[data-amplience-table-refresh="enabled"]
+  .amplience-helper-table-refresh[aria-busy="true"] {
+  cursor: default;
+}
+
+html[data-amplience-table-refresh="enabled"]
+  .amplience-helper-table-refresh
+  svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: var(--amplience-icon-stroke-md, 1.5px);
+}
+
+html[data-amplience-table-refresh="enabled"]
+  .amplience-helper-table-refresh[aria-busy="true"]
+  svg {
+  animation: amplience-helper-table-refresh-spin 0.8s linear infinite;
+}
+
+/* With reduced motion, dim the icon instead of spinning it. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-amplience-table-refresh="enabled"]
+    .amplience-helper-table-refresh[aria-busy="true"]
+    svg {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+
+/* Anticlockwise, the way the Tabler refresh icon's arrows point. */
+@keyframes amplience-helper-table-refresh-spin {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* Dim the list's table while it reloads. Rows stay clickable: a refresh
+   takes a fraction of a second and the rows are the same items. The
+   transition sits on the table whenever our button is on the page, so the
+   table fades back too. */
+html[data-amplience-table-refresh="enabled"]
+  [data-pageheader-root]:has(.amplience-helper-table-refresh-wrap)
+  ~ *
+  [data-testid="table"] {
+  transition: opacity 0.15s ease-in;
+}
+
+html[data-amplience-table-refresh="enabled"]
+  [data-testid="table"][data-amplience-table-refreshing] {
+  opacity: 0.5;
+}
+
+/* Once our button is in a header, hide the app's ⋮ menu there if Refresh
+   was its only item (the bridge marks that actions-bar "only"). Without our
+   button, :has() no longer matches and the ⋮ comes back. */
+html[data-amplience-table-refresh="enabled"]
+  [data-pageheader-end]:has(> .amplience-helper-table-refresh-wrap)
+  > [data-testid="actions-bar"][data-amplience-helper-refresh-action="only"] {
+  display: none;
+}
+
+/* The app's own Refresh item, hidden in that header's ⋮ menu by
+   table-refresh.js (Mantine's item styles would override [hidden]). */
+html[data-amplience-table-refresh="enabled"] [data-amplience-helper-hidden] {
+  display: none;
+}
+
+/* Screen-reader-only live region that announces "… refreshed". */
+html[data-amplience-table-refresh="enabled"]
+  .amplience-helper-table-refresh-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

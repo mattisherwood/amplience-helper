@@ -11,7 +11,7 @@ Use either:
 - Extension popup: toggle **Enable Webhook Listeners Panel**
 - Extension options page: toggle **Enable Webhook Listeners Panel**
 
-The setting key is `flowsWebhooksEnabled` in `chrome.storage.sync`. It defaults to `false`.
+The setting key is `flowsWebhooksEnabled` in `chrome.storage.sync`. It defaults to `true`.
 
 ## What It Does
 
@@ -360,7 +360,7 @@ RTK Query keeps serving the cached list while a refetch is in flight and swaps t
 
 ## Troubleshooting
 
-1. Confirm **Enable Webhook Listeners Panel** is turned on (it's off by default).
+1. Confirm **Enable Webhook Listeners Panel** is turned on (it's on by default).
 2. Classic: navigate to the flows list (`/content-studio/<hubId>/content-flows`) — not an individual flow. New UI: any `/:org/flows/:hub` route except settings.
 3. Check DevTools > Sources > Content scripts and verify `flows-webhooks.core.js` is injected, followed by `flows-webhooks.js` (classic) or `flows-webhooks.nextgen.js` (new UI). A `flows-webhooks.core.js not loaded` console error means the manifest order is wrong.
 4. Check DevTools > Console for messages prefixed `[Amplience Helper] flows-webhooks:`.

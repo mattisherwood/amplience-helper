@@ -481,6 +481,27 @@
       background: var(--mantine-color-primary-9);
     }
 
+    /* Search "Filters" button: natively ocean-8 text on azure-0, and the  */
+    /* azure overrides above make the background the same dark navy, so   */
+    /* the label vanishes. With filters applied ([data-active]) it's body- */
+    /* colour text on information-8, also too dark. Use the text colour,   */
+    /* keeping the native primary-7 for hover/focus/open.                 */
+    /* Targets: the trigger's data-testid ("<list>:search:filters-trigger") */
+    /* or its hashed _filtersButton_ class. If both change, it's native.   */
+    :is([data-testid$=":filters-trigger"], [class*="_filtersButton_"]) {
+      color: var(--mantine-color-text);
+
+      &:hover,
+      &:focus,
+      &[aria-expanded="true"] {
+        color: var(--mantine-color-primary-7);
+      }
+
+      &[data-active] {
+        color: var(--mantine-color-text);
+      }
+    }
+
     .mantine-Table-thead tr[data-hover]:hover {
       background: var(--app-color-surface-2) !important;
     }
