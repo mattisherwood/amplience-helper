@@ -63,13 +63,17 @@ To be used each time a new version is shipped:
 1. Update module changelog entries first (only modules touched).
 2. Roll up a short summary into root changelog.
 3. Confirm toggle labels match popup/options wording.
-4. Bump extension version in manifest.
-5. Reload unpacked extension and smoke test:
+4. Bump extension version in manifest, then run `scripts/check-version.sh` (CI runs it too).
+5. If the release changes which Amplience APIs a module calls or what it sends, update `PRIVACY.md`.
+6. Reload unpacked extension and smoke test, in both UIs where the module runs in both:
+   - Every module touched in this release: on, off, and back on without a page reload
    - Styles on/off
    - Flows filter on/off
    - Hotkeys on/off
-6. Verify no runtime errors in service worker/content console.
-7. Tag release notes with “what users will notice” only.
+   - Table Refresh: the button on Flow runs and Reviews, and auto-refresh at a short interval
+7. Verify no runtime errors in the page console (Amplience Helper messages are prefixed `[Amplience Helper]`).
+8. After merging, tag `v<version>` and push the tag; upload the zip from the GitHub Release to the Chrome Web Store.
+9. Tag release notes with “what users will notice” only.
 
 ## Practical Rule Of Thumb
 

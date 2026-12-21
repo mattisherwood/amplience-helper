@@ -12,6 +12,7 @@ New Table Refresh module: in the new UI, the Flow runs and Reviews screens get a
 - Table Refresh: Optional auto-refresh, set on the options page (every 30, 60 or 90 seconds, 2 minutes or 5 minutes; off by default). It refreshes the list quietly in the background: the icon spins, but the list isn't dimmed. It pauses while the tab is hidden and catches up when you come back.
 - Style Patches: In the new UI's dark mode, the "Filters" button next to the search box is readable again.
 - Dashboard Home: The AI usage meter's key now splits the allowance used rather than the credits used, so its figures add up to the "% of this month's allowance used" line above it (for example 85% shows as 77% Workforce flows, 7% Assistant, 1% Image editing and <1% Other) and match the segments' widths on the bar.
+- Privacy policy: Now names every module that uses your Amplience sign-in and what each one asks Amplience for. What the extension does with your data hasn't changed.
 
 ## v2.15.2 - 2026-12-17
 
